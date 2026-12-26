@@ -6,6 +6,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 From 0.2.2 on, release-please writes each entry from the conventional commits
 merged since the last release.
 
+## [0.2.5](https://github.com/tansuasici/claude-design-kit/compare/v0.2.4...v0.2.5) (2026-12-26)
+
+
+### Documentation
+
+* **guidelines:** geometry and alignment details; slop-scan warns on chart curves that overshoot the data ([#24](https://github.com/tansuasici/claude-design-kit/issues/24)) ([82d07ae](https://github.com/tansuasici/claude-design-kit/commit/82d07ae))
+* name the skills outside the core loop in CLAUDE.md ([#25](https://github.com/tansuasici/claude-design-kit/issues/25)) ([b8acb92](https://github.com/tansuasici/claude-design-kit/commit/b8acb92))
+
 ## [0.2.4](https://github.com/tansuasici/claude-design-kit/compare/v0.2.3...v0.2.4) (2026-12-17)
 
 
