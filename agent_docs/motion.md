@@ -25,6 +25,7 @@ If the task needs a *component* (toast, drawer, menu), use an accessible primiti
 - Animate **`transform` and `opacity` only**. `clip-path` is also acceptable. `height` is tolerated for accordions only.
 - **Never use `scale(0)`.** Start from `scale(0.95–0.97)` plus `opacity: 0`.
 - Popovers, menus and tooltips scale from the **trigger** (`transform-origin`). Modals stay centered.
+- Rotating objects turn around their own pivot (a wheel's hub, the centre of a suitcase's base), not the centre of their bounding box.
 - Never use `transition: all`. Name the properties (`transition-colors`, `transition-[transform,opacity]`).
 - Animated blur stays small (under ~20px). Use `will-change` only after you've seen an actual problem.
 - In Motion/Framer, prefer the full `transform` string over `x`/`y`/`scale` shorthands for motion that runs while the page is busy.

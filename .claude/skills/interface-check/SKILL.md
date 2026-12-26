@@ -1,6 +1,6 @@
 ---
 name: interface-check
-description: Check UI code against the interface guidelines (keyboard, targets, forms, state and URL, feedback, touch, layout, content and accessibility, performance, dark mode, hydration, design details) and report file:line findings with severities. Use before shipping a form, dialog, navigation, list or any interactive screen.
+description: Check UI code against the interface guidelines (keyboard, targets, forms, state and URL, feedback, touch, layout, content and accessibility, performance, dark mode, hydration, design details, geometry and alignment) and report file:line findings with severities. Use before shipping a form, dialog, navigation, list or any interactive screen.
 user-invocable: true
 ---
 
@@ -22,7 +22,7 @@ Rules: `agent_docs/interface-guidelines.md`.
 
 ## Steps
 1. **Scope.** List the files or route under check. Read `agent_docs/interface-guidelines.md`.
-2. **Walk the sections in order:** Keyboard → Targets → Forms → State and navigation → Feedback → Touch and drag → Animation → Layout → Content and accessibility → Content handling → Performance → Dark mode and theming → Hydration → Design details. Skip a section only when nothing in scope touches it, and say so.
+2. **Walk the sections in order:** Keyboard → Targets → Forms → State and navigation → Feedback → Touch and drag → Animation → Layout → Content and accessibility → Content handling → Performance → Dark mode and theming → Hydration → Design details → Geometry and alignment. Skip a section only when nothing in scope touches it, and say so.
 3. **Exercise it if you can.** With a browser: Tab through the screen, press Escape in overlays, submit an empty form, resize to 375px, zoom to 200%, toggle dark mode. Note what you actually saw.
 4. **Report**, then stop. Fix only what the user picks (or everything, if they asked for "check and fix").
 
