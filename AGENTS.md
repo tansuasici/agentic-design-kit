@@ -58,6 +58,8 @@ Every piece of design work runs **Brief → Direction → Build → Audit**.
 
 If the build is drifting toward generic, STOP. Re-read the direction and re-plan; don't paper over it with effects.
 
+**Outside the loop**, use the skill for the job: `/brand-method` for a brand identity (logo, type, palette as one system) and `/logo` for a single mark, wordmark or app icon; `/motion-craft` to add or change an animation (then `/motion-review`); `/store-screenshots` for App Store and Google Play screenshots and creative assets.
+
 ---
 
 ## Chosen, Not Defaulted (the cardinal rule)
