@@ -97,3 +97,15 @@ See `agent_docs/motion.md`. In short: honour `prefers-reduced-motion`; animate c
 - Borders and shadows blend with the surface. Translucent hairlines look crisper than solid grey lines.
 - Check contrast with APCA (or WCAG 2 at 4.5:1 for text and 3:1 for UI). Interactive states (hover, active, focus) have more contrast than the rest state.
 - Tint neutrals toward the brand hue only slightly.
+
+## Geometry and alignment
+Small measured fixes: each one is a number you can check, not a matter of taste.
+- **Rows with icons:** icons, labels and counts each get a column: one fixed icon box, labels on one left edge, counts right-aligned with `tabular-nums`.
+- **Cards in a row:** reserve the title's lines (`line-clamp: N` plus `min-height: N × line-height`) so prices and buttons line up across the row however long each name is.
+- **Line charts:** a smoothed line passes through the measured values and never peaks or dips between them. Use monotone interpolation (`curveMonotoneX`, Recharts `type="monotone"`, Chart.js `cubicInterpolationMode: 'monotone'`) or straight lines, not natural, cardinal or Catmull-Rom splines. A basis curve misses the measured values altogether.
+- **Time axes:** start the axis where no span crosses it. A sleep chart starts at noon so each night is one bar, not two pieces at either edge.
+- **Stroked arcs and rings:** round and square caps extend half the stroke width past each end. Trim that much off both ends of every segment (an angle of `strokeWidth / 2 / radius` radians) or the gaps between segments close up.
+- **Maps under a panel:** fit the bounds to the part of the map that's visible: pad by the panel's height (`fitBounds` padding) so every stop on the route shows above it.
+- **QR codes:** keep a quiet zone of four modules on every side, light around dark modules. Less and some scanners fail.
+- **Portraits in a set:** crop so the eyes sit at the same height and the faces are the same size (`object-position`, or crop the files). Centring the image doesn't do this.
+- **Rotation:** turn an object around its own pivot, such as a suitcase around the centre of its base (`transform-origin`), not around the centre of its bounding box.

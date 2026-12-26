@@ -13,6 +13,7 @@
 #   - Heavy display type  — font-black / font-extrabold / font-weight 800–900
 #   - Zoom disabled       — user-scalable=no / maximum-scale=1 in the viewport meta
 #   - 100vh               — overflows on mobile; 100dvh (app shell) or 100svh (hero)
+#   - Overshooting curve  — d3 curveNatural/Cardinal/CatmullRom/Basis, Recharts type="natural"
 #   - Project checks      — one `regex<TAB>message` per line in
 #                           .claude/hooks/project/slop-patterns.txt (written by
 #                           /learn-taste; kit upgrades never touch it)
@@ -107,6 +108,7 @@ else:
         (re.compile(r"<h[1-3]\b[^>]*\bfont-bold\b"), "bold heading (headings take 400/500, 600 max)"),
         (re.compile(r"user-scalable\s*=\s*(no|0)\b|maximum-scale\s*=\s*1(\.0+)?(?![\d.])", re.I), "zoom disabled (accessibility failure; make inputs 16px instead)"),
         (re.compile(r"(?<![\w.-])100vh\b"), "100vh (use 100dvh for an app shell, 100svh for a hero)"),
+        (re.compile(r"\bcurve(Basis|Cardinal|CatmullRom|Natural|Bundle)\b|\btype=[\"'](natural|basis|cardinal)[\"']"), "chart curve that peaks between or misses the measured values (use monotone or linear)"),
     ]
     hype = re.compile(r"\b(supercharge[sd]?|seamless(ly)?|unlock(s|ing)?|magic(al|ally)?|revolutioni[sz]e[sd]?|game-?changing)\b", re.I)
     # Copy only: JSX/HTML text between tags, and string literals. Identifiers like onClick={unlock} are code.
