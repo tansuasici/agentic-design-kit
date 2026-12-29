@@ -7,6 +7,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 From 0.2.2 on, release-please writes each entry from the conventional commits
 merged since the last release.
 
+## [0.2.8](https://github.com/tansuasici/agentic-design-kit/compare/v0.2.7...v0.2.8) (2026-12-29)
+
+
+### Features
+
+* **skills-only:** write the kit's version to `.agents/kits/design-kit/VERSION`; only `--upgrade` changes it, and adds it to an install from 0.2.7 or earlier ([97fc2c3](https://github.com/tansuasici/agentic-design-kit/commit/97fc2c3))
+
 ## [0.2.7](https://github.com/tansuasici/agentic-design-kit/compare/v0.2.6...v0.2.7) (2026-12-29)
 
 

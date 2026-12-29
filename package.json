@@ -1,6 +1,6 @@
 {
   "name": "@tansuasici/agentic-design-kit",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "description": "A design discipline for AI coding agents: interfaces that look chosen, not defaulted. Design map, slop and motion hooks, audit skills and critic agents",
   "license": "MIT",
   "repository": {
