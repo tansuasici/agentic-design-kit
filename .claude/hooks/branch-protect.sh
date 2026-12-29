@@ -37,9 +37,10 @@ COMMAND=$(parse_json_field "command")
 # Matching the prefix means `git -c color.ui=always push origin main` can't slip by.
 GIT_PUSH='git\s+(-c\s+\S+\s+)*push'
 
+# At exit 2 Claude sees only stderr, so the reason has to go there.
 block() {
   bump_branch_block
-  printf '%s\n' "$@"
+  printf '%s\n' "$@" >&2
   exit 2
 }
 
