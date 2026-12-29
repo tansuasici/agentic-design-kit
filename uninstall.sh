@@ -6,8 +6,8 @@
 #
 # Removes the files install.sh recorded in .claude/design-kit.manifest, while they
 # are unchanged. Files you edited, and your own files at the same paths, stay.
-# An install from before the manifest existed: only exact copies of this kit
-# version's files are removed.
+# An install from before the manifest existed: a file goes if it matches what a
+# kit version installed there.
 #
 # Flags:
 #   --dry-run        Show what would be removed; change nothing
@@ -66,6 +66,7 @@ SETTINGS=".claude/settings.json"
 
 # Every path to look at: what this kit version installs, plus what the manifest lists.
 paths=$( {
+  sed '/^#/d; s/^[0-9a-f]*  //' "$SRC/lib/released.sums"
   printf '%s\n' CLAUDE.md CLAUDE.project.md DESIGN_MAP.md linear.md "$SETTINGS"
   find "$SRC/.claude/agents" "$SRC/.claude/hooks" "$SRC/.claude/skills" "$SRC/agent_docs" -type f ! -name .DS_Store | while IFS= read -r f; do printf '%s\n' "${f#"$SRC"/}"; done
   if [ -f "$TARGET/$MANIFEST" ]; then sed '/^#/d; s/^[0-9a-f]*  //' "$TARGET/$MANIFEST"; fi
@@ -89,8 +90,7 @@ while IFS= read -r rel; do
     if [ -z "$sum" ]; then why="yours; the kit didn't install it"
     elif ! same "$TARGET/$rel" "$sum"; then why="changed since install"; fi
   else
-    copy="$SRC/$rel"; [ "$rel" != "linear.md" ] || copy="$SRC/lib/linear.template.md"
-    if [ -L "$TARGET/$rel" ] || ! cmp -s "$copy" "$TARGET/$rel"; then why="yours, edited, or from another kit version"; fi
+    if [ -z "$(kit_sum "$TARGET/$MANIFEST" "$SRC/lib/released.sums" "$TARGET" "$rel")" ]; then why="yours, or edited"; fi
   fi
   if [ -z "$why" ]; then to_remove+=( "$rel" ); continue; fi
   [ "$rel" != "$SETTINGS" ] || why="$why; remove the kit's \"hooks\" entries by hand"

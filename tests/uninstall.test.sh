@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# uninstall.test.sh — uninstall.sh removes only what install.sh wrote
+# uninstall.test.sh — uninstall.sh removes, and --upgrade updates, only what install.sh wrote
 #
 # Usage: bash tests/uninstall.test.sh
 #
@@ -20,6 +20,7 @@ check() {  # check LABEL COMMAND… → the command succeeds
 }
 fresh()   { mktemp -d "$work/repo.XXXXXX"; }
 snap()    { (cd "$1" && find . -type f -exec cksum {} + | sort); }
+managed() { snap "$1" | grep -vE '\./(CLAUDE\.project\.md|DESIGN_MAP\.md|linear\.md|\.claude/design-kit\.manifest)$'; }  # upgrades never touch the overlay
 files()   { (cd "$1" && find . -type f | sort); }
 install() { bash "$KIT/install.sh" "$@" 2>&1; }
 remove()  { bash "$KIT/uninstall.sh" "$@" --force 2>&1; }
@@ -79,16 +80,46 @@ d=$(fresh); bash "$old/install.sh" "$d" >/dev/null
 remove "$d" >/dev/null; check "another version's files go too, from the manifest" eq "$(files "$d")" ""
 d=$(fresh); bash "$old/install.sh" "$d" >/dev/null; install "$d" --upgrade >/dev/null
 remove "$d" >/dev/null; check "so do files an upgrade left behind" eq "$(files "$d")" ""
-d=$(fresh); bash "$old/install.sh" "$d" >/dev/null; rm "$d/$MAN"; echo mine > "$d/agent_docs/tokens.md"
-remove "$d" >/dev/null
-check "with no manifest only exact copies go" eq "$(files "$d")" "./.claude/skills/logo/dropped.txt
-./CLAUDE.md
-./agent_docs/motion.md
-./agent_docs/tokens.md"
 d=$(fresh); mkdir -p "$d/src" "$d/.claude"; echo x > "$d/src/a"; echo x > "$work/outside"
 s=$( (sha256sum "$d/src/a" 2>/dev/null || shasum -a 256 "$d/src/a") | cut -d' ' -f1)
 printf '%s  src/a\n%s  .claude/../../outside\n' "$s" "$s" > "$d/$MAN"
 remove "$d" >/dev/null; check "a hand-edited manifest can't reach other files" test -f "$d/src/a" -a -f "$work/outside"
+
+echo "Upgrade"
+d=$(fresh); mkdir -p "$d/agent_docs"; echo mine > "$d/CLAUDE.md"; echo mine > "$d/agent_docs/tokens.md"
+bash "$old/install.sh" "$d" >/dev/null; echo '# my edit' >> "$d/agent_docs/sections.md"
+echo 'my map' >> "$d/DESIGN_MAP.md"; before=$(snap "$d")
+out=$(install "$d" --upgrade --dry-run); check "--upgrade --dry-run changes nothing" eq "$(snap "$d")" "$before"
+check "and lists what it would keep" has "$out" "CLAUDE.md (yours, or edited)"
+out=$(install "$d" --upgrade)
+check "an unchanged kit file is updated" cmp agent_docs/motion.md "$d/agent_docs/motion.md"
+check "your own CLAUDE.md and tokens.md stay" eq "$(cat "$d/CLAUDE.md" "$d/agent_docs/tokens.md")" "mine
+mine"
+check "a kit file you edited stays" grep -q 'my edit' "$d/agent_docs/sections.md"
+check "and it is listed" has "$out" "agent_docs/sections.md (you edited it)"
+check "it warns that the kit's CLAUDE.md isn't loaded" has "$out" "WARNING: your own CLAUDE.md was kept"
+before=$(snap "$d"); install "$d" --upgrade >/dev/null; check "a second upgrade changes nothing" eq "$(snap "$d")" "$before"
+install "$d" --force >/dev/null; check "--force takes the kit's versions" cmp CLAUDE.md "$d/CLAUDE.md"
+check "but not over the overlay" grep -q 'my map' "$d/DESIGN_MAP.md"
+
+echo "Installs from before the manifest"
+if ! git rev-parse -q --verify v0.2.1 >/dev/null; then
+  echo "  skipped: this checkout has no release tags"
+else
+  for v in v0.2.1 v0.2.5; do
+    mkdir "$work/$v"; git archive "$v" | tar -x -C "$work/$v"
+    d=$(fresh); bash "$work/$v/install.sh" "$d" >/dev/null; out=$(install "$d" --upgrade)
+    ref=$(fresh); install "$ref" >/dev/null
+    check "$v upgrades to this version" eq "$(managed "$d")" "$(managed "$ref")"
+    remove "$d" >/dev/null; check "and then uninstalls completely" eq "$(files "$d")" ""
+    d=$(fresh); mkdir "$d/agent_docs"; echo mine > "$d/agent_docs/tokens.md"; echo mine > "$d/CLAUDE.md"
+    bash "$work/$v/install.sh" "$d" >/dev/null; cp -R "$d" "$d.up"
+    remove "$d" >/dev/null; check "$v uninstalls, except your files" eq "$(files "$d")" "./CLAUDE.md
+./agent_docs/tokens.md"
+    install "$d.up" --upgrade >/dev/null; check "$v upgrades around your files" eq "$(cat "$d.up/CLAUDE.md" "$d.up/agent_docs/tokens.md")" "mine
+mine"
+  done
+fi
 
 echo ""; echo "passed $pass, failed $fail"
 [ "$fail" -eq 0 ]

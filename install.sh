@@ -7,12 +7,12 @@
 #   bash install.sh [TARGET_DIR] [flags]
 #
 # Flags:
-#   --upgrade     Update kit-managed files; never overwrite your overlay
-#                 (CLAUDE.project.md, DESIGN_MAP.md, linear.md)
+#   --upgrade     Update the kit's files. Files you edited and your own files
+#                 stay, and are listed
 #   --gitignore   Add kit files to the target's .gitignore (keep the kit local)
 #   --dry-run     Print what would happen; change nothing
-#   --force       Replace existing kit-managed files (the overlay is never
-#                 overwritten; .claude/settings.json is merged, not replaced)
+#   --force       Replace every file at the kit's paths, yours included (the
+#                 overlay is never overwritten; .claude/settings.json is merged, not replaced)
 #   --skills-only Install only the skills, for agents other than Claude Code:
 #                 .agents/skills/, .agents/kits/design-kit/ and a DESIGN_MAP.md
 #                 if there is none. Works with --upgrade and --dry-run, and next
@@ -77,13 +77,15 @@ MANIFEST=".claude/design-kit.manifest"
 work=$(mktemp -d)
 trap 'rm -rf "${work:?}"' EXIT
 : > "$work/manifest"
+kits() { kit_sum "$TARGET/$MANIFEST" "$SRC/lib/released.sums" "$TARGET" "$1"; }
+UPDATED=0; KEPT=()
 note() {  # note REL FROM WROTE → record REL if the kit wrote it now or before, or if it equals FROM
   local rel="$1" from="$2" wrote="${3:-0}" old
   [ "$DRYRUN" = "0" ] && [ -f "$TARGET/$rel" ] || return 0
   if [ "$wrote" = "1" ] || cmp -s "$from" "$TARGET/$rel"; then
     printf '%s  %s\n' "$(sha "$TARGET/$rel")" "$rel" >> "$work/manifest"
   else
-    old=$(recorded "$TARGET/$MANIFEST" "$rel")
+    old=$(kits "$rel")
     [ -z "$old" ] || printf '%s  %s\n' "$old" "$rel" >> "$work/manifest"
   fi
 }
@@ -103,10 +105,19 @@ do_cp() {  # do_cp SRC_REL [overlay]  (file or dir); overlay files are never rep
   if [ -e "$to" ] && [ "$FORCE" = "0" ] && [ "$UPGRADE" = "0" ]; then
     say "  exists (use --force / --upgrade to replace)  $rel"; note "$rel" "$from"; return 0
   fi
+  if [ -e "$to" ] && [ "$FORCE" = "0" ]; then  # --upgrade: only what is still as the kit wrote it
+    if cmp -s "$from" "$to"; then note "$rel" "$from"; return 0; fi
+    local sum; sum=$(kits "$rel")
+    if [ -z "$sum" ]; then KEPT+=( "$rel (yours, or edited)" )
+    elif ! same "$to" "$sum"; then KEPT+=( "$rel (you edited it)" )
+    else sum=ok; fi
+    if [ "$sum" != "ok" ]; then note "$rel" "$from"; return 0; fi
+  fi
   if [ "$DRYRUN" = "1" ]; then say "  would copy  $rel"; return 0; fi
   mkdir -p "$(dirname "$to")"
   cp "$from" "$to"
   note "$rel" "$from" 1
+  UPDATED=$((UPDATED + 1))
   say "  copied  $rel"
 }
 
@@ -138,7 +149,7 @@ elif [ "$DRYRUN" = "1" ]; then
   say "  would merge kit hooks into  $SETTINGS"
 elif command -v python3 >/dev/null 2>&1; then
   # Still as the kit wrote it, so it stays the kit's after the merge.
-  settings_sum=$(recorded "$TARGET/$MANIFEST" "$SETTINGS"); settings_ours=0
+  settings_sum=$(kits "$SETTINGS"); settings_ours=0
   if [ -n "$settings_sum" ] && same "$TARGET/$SETTINGS" "$settings_sum"; then settings_ours=1; fi
   if python3 - "$SRC/$SETTINGS" "$TARGET/$SETTINGS" <<'PY'
 import json, sys
@@ -166,7 +177,7 @@ else
 fi
 
 # CLAUDE.md that isn't the kit's means the kit's rules never load.
-if [ -e "$TARGET/CLAUDE.md" ] && ! cmp -s "$SRC/CLAUDE.md" "$TARGET/CLAUDE.md" && [ "$FORCE" = "0" ] && [ "$UPGRADE" = "0" ]; then
+if [ -e "$TARGET/CLAUDE.md" ] && ! cmp -s "$SRC/CLAUDE.md" "$TARGET/CLAUDE.md" && [ "$FORCE" = "0" ] && [ -z "$(kits CLAUDE.md)" ]; then
   say "  WARNING: your own CLAUDE.md was kept, so the kit's rules will not load."
   say "           Move your rules into CLAUDE.project.md, then rerun with --force."
 fi
@@ -218,6 +229,15 @@ if [ "$GITIGNORE" = "1" ] && [ "$DRYRUN" = "0" ]; then
     grep -qxF "$line" "$GI" 2>/dev/null || echo "$line" >> "$GI"
   done
   say "  updated .gitignore"
+fi
+
+if [ "$UPGRADE" = "1" ] && [ "$FORCE" = "0" ]; then
+  if [ "$UPDATED" = "0" ] && [ "$DRYRUN" = "0" ]; then say "  No kit file needed an update."; fi
+  if [ "${#KEPT[@]}" -gt 0 ]; then
+    say ""
+    say "Kept, not updated (--force replaces them with the kit's version):"
+    for line in "${KEPT[@]}"; do say "  $line"; done
+  fi
 fi
 
 say ""

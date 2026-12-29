@@ -107,8 +107,8 @@ There are no hooks in this mode, so nothing checks an edit as it happens: run th
 
 | Flag | Description |
 |------|-------------|
-| `--upgrade` | Update kit-managed files |
-| `--force` | Replace kit files that already exist |
+| `--upgrade` | Update the kit's files; keep and list the ones you edited and your own |
+| `--force` | Replace every file at the kit's paths, your own included (not the overlay) |
 | `--gitignore` | Keep the kit out of your repo |
 | `--dry-run` | Print what would happen; change nothing |
 | `--skills-only` | Install only the skills, into `.agents/`. Takes `--upgrade` and `--dry-run` |
@@ -124,10 +124,11 @@ checksums, in `.claude/design-kit.manifest`; commit it with the rest of the kit.
 Files you edited, and your own files at the same paths, stay, and the uninstaller
 lists them. `--keep-project` also keeps an overlay you never filled in.
 
-An install from 0.2.5 or earlier has no such record. `init --upgrade`
-creates one, but commit first: it replaces every file at the kit's paths, your own
-`CLAUDE.md` included. Without a record, the uninstaller removes only exact copies of its own
-version's files.
+`--upgrade` follows the same rule: it updates the kit's unchanged files, keeps the
+rest and lists them. To take the kit's version of those too, use `--force`.
+
+An install from 0.2.5 or earlier has no such record, so the installer recognises
+its files by their checksums and writes the record on the next `init --upgrade`.
 
 Requirements: bash, git and python3 (Node 18+ for npx). The scan hooks (`slop-scan`, `motion-gate`)
 and the settings merge need python3; without it they stay silent.

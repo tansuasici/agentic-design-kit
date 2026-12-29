@@ -54,6 +54,7 @@ hooks/hooks.json
 install.sh
 lib/linear.template.md
 lib/manifest.sh
+lib/released.sums
 lib/skills-only.sh
 lib/skills-only.tsv
 package.json

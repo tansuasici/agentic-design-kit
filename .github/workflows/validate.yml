@@ -19,6 +19,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tests/uninstall.test.sh installs older releases from their tags
       - run: bash tests/install-other-kit.test.sh
       - run: bash tests/uninstall.test.sh
       - run: bash tests/branch-protect.test.sh

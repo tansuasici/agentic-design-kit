@@ -15,3 +15,14 @@ recorded() {
   [ -f "$1" ] || return 0
   awk -v p="$2" '!/^#/ && substr($0, 67) == p { print substr($0, 1, 64); exit }' "$1"
 }
+
+# kit_sum MANIFEST RELEASED TARGET PATH → the checksum the kit last gave PATH, or
+# nothing if the file isn't the kit's. With no manifest, the file has to match one
+# that a version from before the manifest installed there.
+kit_sum() {
+  local sum
+  if [ -f "$1" ]; then recorded "$1" "$4"; return 0; fi
+  [ -f "$3/$4" ] && [ ! -L "$3/$4" ] || return 0
+  sum=$(sha "$3/$4")
+  if grep -qxF "$sum  $4" "$2"; then printf '%s\n' "$sum"; fi
+}
