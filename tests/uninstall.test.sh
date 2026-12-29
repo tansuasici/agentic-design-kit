@@ -99,8 +99,21 @@ check "a kit file you edited stays" grep -q 'my edit' "$d/agent_docs/sections.md
 check "and it is listed" has "$out" "agent_docs/sections.md (you edited it)"
 check "it warns that the kit's CLAUDE.md isn't loaded" has "$out" "WARNING: your own CLAUDE.md was kept"
 before=$(snap "$d"); install "$d" --upgrade >/dev/null; check "a second upgrade changes nothing" eq "$(snap "$d")" "$before"
-install "$d" --force >/dev/null; check "--force takes the kit's versions" cmp CLAUDE.md "$d/CLAUDE.md"
-check "but not over the overlay" grep -q 'my map' "$d/DESIGN_MAP.md"
+B=".claude/design-kit-backup"
+out=$(install "$d" --force --dry-run); check "--force --dry-run changes nothing" eq "$(snap "$d")" "$before"
+check "and lists what it would save" has "$out" "CLAUDE.md → $B/CLAUDE.md"
+out=$(install "$d" --force); check "--force takes the kit's versions" cmp CLAUDE.md "$d/CLAUDE.md"
+check "after saving yours and the edited one, and nothing else" eq "$(files "$d/$B")" "./CLAUDE.md
+./agent_docs/sections.md
+./agent_docs/tokens.md"
+check "with their content" eq "$(cat "$d/$B/CLAUDE.md"; tail -1 "$d/$B/agent_docs/sections.md")" "mine
+# my edit"
+echo again > "$d/CLAUDE.md"; install "$d" --force >/dev/null
+check "a second backup doesn't replace the first" eq "$(cat "$d/$B/CLAUDE.md" "$d/$B/CLAUDE.md.1")" "mine
+again"
+before=$(snap "$d"); install "$d" --force >/dev/null; check "--force with nothing of yours changes nothing" eq "$(snap "$d")" "$before"
+check "the overlay is never replaced" grep -q 'my map' "$d/DESIGN_MAP.md"
+remove "$d" >/dev/null; check "uninstall keeps the backups" test -f "$d/$B/CLAUDE.md"
 
 echo "Installs from before the manifest"
 if ! git rev-parse -q --verify v0.2.1 >/dev/null; then

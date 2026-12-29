@@ -11,7 +11,8 @@
 #                 stay, and are listed
 #   --gitignore   Add kit files to the target's .gitignore (keep the kit local)
 #   --dry-run     Print what would happen; change nothing
-#   --force       Replace every file at the kit's paths, yours included (the
+#   --force       Replace every file at the kit's paths. Yours and the ones you
+#                 edited are first saved in .claude/design-kit-backup/ (the
 #                 overlay is never overwritten; .claude/settings.json is merged, not replaced)
 #   --skills-only Install only the skills, for agents other than Claude Code:
 #                 .agents/skills/, .agents/kits/design-kit/ and a DESIGN_MAP.md
@@ -78,7 +79,16 @@ work=$(mktemp -d)
 trap 'rm -rf "${work:?}"' EXIT
 : > "$work/manifest"
 kits() { kit_sum "$TARGET/$MANIFEST" "$SRC/lib/released.sums" "$TARGET" "$1"; }
-UPDATED=0; KEPT=()
+UPDATED=0; KEPT=(); SAVED=()
+BACKUP=".claude/design-kit-backup"
+backup() {  # backup REL → copy the file aside, never over an earlier backup that differs
+  local rel="$1" dest="$BACKUP/$1" n=0
+  while [ -e "$TARGET/$dest" ] && ! cmp -s "$TARGET/$rel" "$TARGET/$dest"; do n=$((n + 1)); dest="$BACKUP/$rel.$n"; done
+  SAVED+=( "$rel → $dest" )
+  [ "$DRYRUN" = "0" ] || return 0
+  mkdir -p "$(dirname "$TARGET/$dest")"
+  cp "$TARGET/$rel" "$TARGET/$dest"
+}
 note() {  # note REL FROM WROTE → record REL if the kit wrote it now or before, or if it equals FROM
   local rel="$1" from="$2" wrote="${3:-0}" old
   [ "$DRYRUN" = "0" ] && [ -f "$TARGET/$rel" ] || return 0
@@ -112,6 +122,10 @@ do_cp() {  # do_cp SRC_REL [overlay]  (file or dir); overlay files are never rep
     elif ! same "$to" "$sum"; then KEPT+=( "$rel (you edited it)" )
     else sum=ok; fi
     if [ "$sum" != "ok" ]; then note "$rel" "$from"; return 0; fi
+  fi
+  if [ -f "$to" ] && [ "$FORCE" = "1" ] && ! cmp -s "$from" "$to"; then
+    local was; was=$(kits "$rel")
+    if [ -z "$was" ] || ! same "$to" "$was"; then backup "$rel"; fi
   fi
   if [ "$DRYRUN" = "1" ]; then say "  would copy  $rel"; return 0; fi
   mkdir -p "$(dirname "$to")"
@@ -238,6 +252,12 @@ if [ "$UPGRADE" = "1" ] && [ "$FORCE" = "0" ]; then
     say "Kept, not updated (--force replaces them with the kit's version):"
     for line in "${KEPT[@]}"; do say "  $line"; done
   fi
+fi
+
+if [ "${#SAVED[@]}" -gt 0 ]; then
+  say ""
+  say "Not the kit's own copy, so saved before replacing:"
+  for line in "${SAVED[@]}"; do say "  $line"; done
 fi
 
 say ""
