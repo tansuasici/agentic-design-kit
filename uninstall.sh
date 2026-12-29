@@ -39,7 +39,7 @@ fi
 if [ "$SKILLS_ONLY" = "1" ]; then
   exec bash "$SRC/lib/skills-only.sh" uninstall "$SRC" "$TARGET" "$KEEP_PROJECT" "$DRYRUN" "$FORCE"
 fi
-# A full uninstall goes by name and would take the project's own CLAUDE.md.
+# A full uninstall goes by name and would take the project's own files.
 if [ -e "$TARGET/.agents/kits/design-kit/manifest" ] && [ ! -e "$TARGET/.claude/hooks/slop-scan.sh" ]; then
   echo "uninstall: this folder has a --skills-only install. Nothing was removed. Rerun with --skills-only." >&2
   exit 2
@@ -58,7 +58,7 @@ for pair in MARKETING_MAP.md:.claude/hooks/claim-scan.sh .claude/hooks/secret-sc
 done
 
 # Kit-managed files, file by file, from the kit's own tree.
-to_remove=( "CLAUDE.md" )
+to_remove=()
 while IFS= read -r f; do to_remove+=( "${f#"$SRC"/}" ); done < <(
   find "$SRC/.claude/agents" "$SRC/.claude/hooks" "$SRC/.claude/skills" -type f | sort
 )
@@ -66,6 +66,17 @@ for d in slop-signs tokens motion interface-guidelines direction brand-identity 
   to_remove+=( "agent_docs/$d.md" )
 done
 [ "$KEEP_PROJECT" = "0" ] && to_remove+=( "CLAUDE.project.md" "DESIGN_MAP.md" "linear.md" )
+
+# install.sh keeps a CLAUDE.md that was already there, so it goes only if it is
+# still exactly the kit's copy.
+CLAUDE_NOTE=""
+if [ -e "$TARGET/CLAUDE.md" ]; then
+  if cmp -s "$SRC/CLAUDE.md" "$TARGET/CLAUDE.md"; then
+    to_remove+=( "CLAUDE.md" )
+  else
+    CLAUDE_NOTE="  keep    CLAUDE.md (yours, edited, or from another kit version; if it holds only the kit's rules, delete it by hand)"
+  fi
+fi
 
 # settings.json goes only if it is still exactly the kit's copy.
 SETTINGS_NOTE=""
@@ -86,6 +97,7 @@ for rel in "${to_remove[@]}"; do
   [ -e "$TARGET/$rel" ] || continue
   echo "  remove  $rel"; n=$((n + 1))
 done
+[ -n "$CLAUDE_NOTE" ] && echo "$CLAUDE_NOTE"
 [ -n "$SETTINGS_NOTE" ] && echo "$SETTINGS_NOTE"
 [ -d "$TARGET/.hook-state" ] && echo "  remove  .hook-state/"
 [ "$n" = "0" ] && [ ! -d "$TARGET/.hook-state" ] && { echo "  nothing to remove"; exit 0; }
