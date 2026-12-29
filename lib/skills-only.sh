@@ -21,6 +21,9 @@ export LC_ALL=C
 MODE="${1:?}"; SRC="${2:?}"; TARGET="${3:?}"; shift 3
 KIT_DIR=".agents/kits/design-kit"
 MANIFEST="$KIT_DIR/manifest"
+# Skills another Claude kit also has. All kits share .agents/skills/, so these
+# always get the kit's prefix here, whichever kit is installed first.
+PREFIXED="slop-audit"
 
 say()  { printf '%s\n' "$1"; }
 warn() { printf '  WARNING: %s\n' "$1" >&2; }
@@ -97,7 +100,7 @@ stage="$work/stage"; mkdir -p "$stage"
 
 # render FROM TO → copy a kit file, adapting Markdown to a project without hooks or CLAUDE.md
 render() {
-  local from="$1" to="$stage/$2" f old new
+  local from="$1" to="$stage/$2" f old new s
   mkdir -p "$(dirname "$to")"
   cp "$SRC/$from" "$to"
   case "$from" in *.md) ;; *) return 0 ;; esac
@@ -112,6 +115,9 @@ render() {
     cat "$work/out" > "$to"
   done < "$SRC/lib/skills-only.tsv"
   sed "s#agent_docs/#$KIT_DIR/agent_docs/#g" "$to" > "$work/out" && cat "$work/out" > "$to"
+  for s in $PREFIXED; do
+    sed "s#$s#design-$s#g" "$to" > "$work/out" && cat "$work/out" > "$to"
+  done
   case "$from" in */SKILL.md) ;; *) return 0 ;; esac
   # Frontmatter: name and description only. The flag that keeps a skill from
   # starting by itself is Claude Code's, so the description says it instead.
@@ -128,7 +134,9 @@ render() {
 }
 
 while IFS= read -r f; do
-  rel="${f#"$SRC"/}"; render "$rel" ".agents/${rel#.claude/}"
+  rel="${f#"$SRC"/}"; name="${rel#.claude/skills/}"
+  case " $PREFIXED " in *" ${name%%/*} "*) name="design-$name" ;; esac
+  render "$rel" ".agents/skills/$name"
 done < <(find "$SRC/.claude/skills" -type f ! -name .DS_Store | sort)
 for f in "$SRC"/agent_docs/*.md; do render "agent_docs/${f##*/}" "$KIT_DIR/agent_docs/${f##*/}"; done
 render DESIGN_MAP.md DESIGN_MAP.md

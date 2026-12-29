@@ -3,10 +3,11 @@
 # skills-only.test.sh — install.sh and uninstall.sh with --skills-only
 #
 # Usage: bash tests/skills-only.test.sh
-#        CODE_KIT=/path/to/claude-code-kit bash tests/skills-only.test.sh
+#        CODE_KIT=/dir MARKETING_KIT=/dir bash tests/skills-only.test.sh
 #
-# With CODE_KIT set, the Code Kit case runs that kit's real installer. Without
-# it, its files are faked, so the result doesn't depend on another repo.
+# With CODE_KIT or MARKETING_KIT set to a checkout, that case runs the kit's real
+# installer. Without, its files are faked, so the result doesn't depend on
+# another repo.
 #
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
@@ -27,6 +28,8 @@ snap()     { (cd "$1" && find . \( -type f -o -type l \) -exec cksum {} + | sort
 outside()  { snap "$1" | grep -vE ' \./(\.agents/|DESIGN_MAP\.md$)' || true; }
 install()  { bash "$KIT/install.sh" "$1" --skills-only "${@:2}" 2>&1; }
 remove()   { bash "$KIT/uninstall.sh" "$1" --skills-only --force "${@:2}" 2>&1; }
+# our_skills → the folder names this mode installs
+our_skills() { ls "$KIT/.claude/skills" | sed 's/^slop-audit$/design-slop-audit/' | sort; }
 eq()       { [ "$1" = "$2" ] || { diff <(printf '%s\n' "$1") <(printf '%s\n' "$2"); return 1; }; }
 has()      { case "$1" in *"$2"*) ;; *) printf 'missing "%s" in:\n%s\n' "$2" "$1"; return 1 ;; esac; }
 absent()   { [ ! -e "$1" ]; }
@@ -41,6 +44,7 @@ frontmatter_ok() {  # every SKILL.md has exactly name and description, under Cod
     [ "$(grep -m1 '^description:' "$f" | wc -c)" -lt 1024 ] || { echo "$f: description too long"; return 1; }
   done
 }
+names_ok() { local f; for f in "$1"/.agents/skills/*/SKILL.md; do grep -qx "name: $(basename "$(dirname "$f")")" "$f" || { echo "$f"; return 1; }; done; }
 paths_ok() {  # every kit path a file names exists (project/ is the user's, made on first use)
   local p bad=0
   for p in $(grep -rhoE '[A-Za-z0-9_./-]*agent_docs/[A-Za-z0-9_-]+\.md|\.agents/[A-Za-z0-9_./-]+\.(md|txt|sh)' "$1/.agents" "$1/DESIGN_MAP.md" | sort -u); do
@@ -57,13 +61,15 @@ out=$(install "$d" --dry-run)
 check "dry run writes nothing" eq "$(snap "$d")" ""
 check "dry run lists the files" has "$out" "would create  .agents/skills/direction/SKILL.md"
 install "$d" >/dev/null
-check "installs every skill" eq "$(ls "$d/.agents/skills")" "$(ls "$KIT/.claude/skills")"
+check "installs every skill" eq "$(ls "$d/.agents/skills")" "$(our_skills)"
 check "creates DESIGN_MAP.md" test -f "$d/DESIGN_MAP.md"
 check "writes nothing else" eq "$(outside "$d")" ""
 check "manifest checksums match" sums_ok "$d"
 check "frontmatter is name and description" frontmatter_ok "$d"
 check "no broken paths" paths_ok "$d"
 check "no hook, CLAUDE.md or .claude reference" none '\.claude/|CLAUDE|[Hh]ook|slop-scan|motion-gate|linear\.md|disable-model-invocation|user-invocable' "$d"
+check "slop-audit has the prefix everywhere it is named" eq "$(grep -rhoE '[a-z-]*slop-audit' "$d" | sort -u)" "design-slop-audit"
+check "every skill's name matches its folder" names_ok "$d"
 check "learn-taste says it runs only on request" grep -q '^description: .*Use only when the user asks for this skill' "$d/.agents/skills/learn-taste/SKILL.md"
 before=$(snap "$d")
 install "$d" >/dev/null; check "second run changes nothing" eq "$(snap "$d")" "$before"
@@ -84,23 +90,30 @@ check "plain uninstall refuses, so CLAUDE.md survives" exits 2 bash "$KIT/uninst
 remove "$d" >/dev/null
 check "uninstall restores the project exactly" eq "$(snap "$d")" "$before"
 
-echo "Project with the Code Kit"
-d=$(fresh)
-if [ -n "${CODE_KIT:-}" ]; then
-  git -C "$d" init -q
-  (cd "$d" && node "$CODE_KIT/bin/$(ls "$CODE_KIT/bin" | head -1)" init) >"$work/code.log" 2>&1 </dev/null || { cat "$work/code.log"; fail=$((fail + 1)); }
-  check "the real Code Kit is installed" test -f "$d/.claude/hooks/commit-gate.sh"
-else
-  mkdir -p "$d/.claude/hooks" "$d/.agents/skills/debug" "$d/.agents/kits/code-kit"
-  for f in CLAUDE.md AGENTS.md .claude/hooks/secret-scan.sh .claude/hooks/commit-gate.sh .agents/skills/debug/SKILL.md .agents/kits/code-kit/manifest; do echo code > "$d/$f"; done
-fi
-before=$(snap "$d")
-check "installs next to it" exits 0 bash "$KIT/install.sh" "$d" --skills-only
-check "its files are unchanged" eq "$(snap "$d" | grep -vE 'design-kit/|DESIGN_MAP.md' | grep -vE "skills/($(ls "$KIT/.claude/skills" | paste -sd'|' -))/")" "$before"
-mid=$(snap "$d"); install "$d" >/dev/null
-check "second run changes nothing" eq "$(snap "$d")" "$mid"
-remove "$d" >/dev/null
-check "uninstall removes only this kit" eq "$(snap "$d")" "$before"
+# beside NAME CHECKOUT PROOF FILES… → install next to that kit: the real one if
+# CHECKOUT is set (PROOF is a file only it ships), else a fake made of FILES
+beside() {
+  local name="$1" kit="$2" proof="$3" d before mid f; shift 3
+  echo "Project with the $name"
+  d=$(fresh)
+  if [ -n "$kit" ]; then
+    git -C "$d" init -q
+    (cd "$d" && node "$kit"/bin/*.js init) >"$work/other.log" 2>&1 </dev/null || cat "$work/other.log"
+    check "the real $name is installed" test -f "$d/$proof"
+  else
+    for f in CLAUDE.md AGENTS.md "$proof" "$@"; do mkdir -p "$d/$(dirname "$f")"; echo other > "$d/$f"; done
+  fi
+  before=$(snap "$d")
+  check "installs next to it" exits 0 bash "$KIT/install.sh" "$d" --skills-only
+  check "its files are unchanged" eq "$(snap "$d" | grep -vE "design-kit/|DESIGN_MAP.md|\.agents/skills/($(our_skills | paste -sd'|' -))/")" "$before"
+  check "all of this kit's skills are there" test -f "$d/.agents/skills/design-slop-audit/SKILL.md"
+  mid=$(snap "$d"); install "$d" >/dev/null
+  check "second run changes nothing" eq "$(snap "$d")" "$mid"
+  remove "$d" >/dev/null
+  check "uninstall removes only this kit" eq "$(snap "$d")" "$before"
+}
+beside "Code Kit" "${CODE_KIT:-}" .claude/hooks/commit-gate.sh .claude/hooks/secret-scan.sh .agents/skills/debug/SKILL.md .agents/kits/code-kit/manifest
+beside "Marketing Kit" "${MARKETING_KIT:-}" .claude/hooks/claim-scan.sh MARKETING_MAP.md .agents/skills/slop-audit/SKILL.md .agents/skills/marketing-slop-audit/SKILL.md .agents/kits/marketing-kit/manifest
 
 echo "Upgrade and edited files"
 old="$work/oldkit"; mkdir -p "$old"
@@ -137,9 +150,13 @@ mine"
 check "the other skills are installed" test -f "$d/.agents/skills/direction/SKILL.md"
 remove "$d" >/dev/null
 check "uninstall keeps the other skill" eq "$(cd "$d" && find . -type f)" "./.agents/skills/logo/SKILL.md"
-d=$(fresh); mkdir -p "$d/.agents" "$d/.claude/skills"; ln -s ../.claude/skills "$d/.agents/skills"
-check "refuses a linked .agents/skills" exits 2 bash "$KIT/install.sh" "$d" --skills-only
-check "and .claude stays empty" eq "$(ls "$d/.claude/skills")" ""
+for link in .agents .agents/skills .agents/kits; do  # into .claude/, which this mode must not touch
+  d=$(fresh); mkdir -p "$d/.claude/skills/mine" "$d/$(dirname "$link")"; echo mine > "$d/.claude/skills/mine/SKILL.md"
+  case "$link" in .agents) ln -s .claude "$d/$link" ;; *) ln -s ../.claude/skills "$d/$link" ;; esac
+  before=$(cd "$d" && find . | sort; snap "$d")
+  check "refuses when $link links into .claude" exits 2 bash "$KIT/install.sh" "$d" --skills-only
+  check "and changes nothing" eq "$(cd "$d" && find . | sort; snap "$d")" "$before"
+done
 check "refuses --force" exits 2 bash "$KIT/install.sh" "$d" --skills-only --force
 if command -v node >/dev/null 2>&1; then
   d=$(fresh)

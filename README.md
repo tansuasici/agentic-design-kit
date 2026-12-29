@@ -90,7 +90,7 @@ npx @tansuasici/claude-design-kit init --skills-only
 
 | Written | What it is |
 |---|---|
-| `.agents/skills/<skill>/` | The kit's skills. Frontmatter is only `name` and `description` |
+| `.agents/skills/<skill>/` | The kit's skills. Frontmatter is only `name` and `description`. `slop-audit` is installed as `design-slop-audit`, because the Marketing Kit has a `slop-audit` too |
 | `.agents/kits/design-kit/` | The `agent_docs` the skills read, and a manifest with a checksum per file |
 | `DESIGN_MAP.md` | The template, only if you don't have one |
 
@@ -101,7 +101,7 @@ Nothing else is touched: not `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/` o
 - **Files you changed** are never replaced or removed; the installer says which ones it kept.
 - **Name clash:** if a skill folder with the same name is already there from you or another kit, the installer keeps it, skips its own and warns.
 
-There are no hooks in this mode, so nothing checks an edit as it happens: run the `slop-audit` and `motion-review` skills instead. `/direction` in the kit's text means the skill named `direction`; start it the way your agent starts skills.
+There are no hooks in this mode, so nothing checks an edit as it happens: run the `design-slop-audit` and `motion-review` skills instead. `/direction` in the kit's text means the skill named `direction`; start it the way your agent starts skills.
 
 ### Installer options
 
