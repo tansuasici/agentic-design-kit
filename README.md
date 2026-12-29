@@ -1,13 +1,13 @@
 <p align="center">
-  <img src="assets/logo.png" alt="Claude Design Kit" width="160">
+  <img src="assets/logo.png" alt="Agentic Design Kit" width="160">
 </p>
 
-<h1 align="center">Claude Design Kit</h1>
+<h1 align="center">Agentic Design Kit</h1>
 
 <p align="center">Drop-in templates that make Claude Code design like an opinionated designer-engineer instead of a template generator: interfaces that look chosen, not defaulted.</p>
 
 <p align="center">
-  <a href="https://github.com/tansuasici/claude-design-kit/blob/main/CHANGELOG.md">Changelog</a>
+  <a href="https://github.com/tansuasici/agentic-design-kit/blob/main/CHANGELOG.md">Changelog</a>
 </p>
 
 <p align="center">
@@ -41,10 +41,14 @@ product, written down in `DESIGN_MAP.md` before the CSS.**
 
 ## Quick Start
 
+> This was Claude Design Kit until 0.2.5. The npm package is now
+> `@tansuasici/agentic-design-kit`; `init --upgrade` from it updates a project
+> that installed the old one.
+
 From your product repo:
 
 ```bash
-npx @tansuasici/claude-design-kit init
+npx @tansuasici/agentic-design-kit init
 ```
 
 Then start a Claude Code session and run `/design-brief`, then `/direction`.
@@ -56,18 +60,18 @@ session.
 **As a Claude Code plugin**, inside Claude Code:
 
 ```
-/plugin marketplace add tansuasici/claude-plugins
+/plugin marketplace add tansuasici/agentic-plugins
 /plugin install design-kit@tansuasici
 ```
 
-Installed it earlier as `claude-design-kit@claude-design-kit`? That keeps
-updating; to move over, uninstall it and install `design-kit@tansuasici`.
+Installed it earlier as `claude-design-kit@claude-design-kit`, from this repo's
+own marketplace? Uninstall it and install `design-kit@tansuasici`.
 
 **From a clone:**
 
 ```bash
-git clone https://github.com/tansuasici/claude-design-kit ~/claude-design-kit
-bash ~/claude-design-kit/install.sh "$PWD"
+git clone https://github.com/tansuasici/agentic-design-kit ~/agentic-design-kit
+bash ~/agentic-design-kit/install.sh "$PWD"
 ```
 
 | | npx / clone | Plugin |
@@ -75,7 +79,7 @@ bash ~/claude-design-kit/install.sh "$PWD"
 | Skills, agents, hooks | copied into `.claude/` | loaded from the plugin, namespaced (`/design-kit:design-brief`) |
 | `CLAUDE.md` rules | installed | not loaded |
 | `DESIGN_MAP.md`, `agent_docs/` | seeded in the repo | stay in the plugin; `session-start` points at them |
-| Updates | `npx @tansuasici/claude-design-kit init --upgrade` | `/plugin update` |
+| Updates | `npx @tansuasici/agentic-design-kit init --upgrade` | `/plugin update` |
 
 The npx installer is the full kit. The plugin is the lighter option when you
 want the skills and hooks without kit files in the repo.
@@ -85,7 +89,7 @@ want the skills and hooks without kit files in the repo.
 Install only the skills, for an agent that reads `.agents/skills/`:
 
 ```bash
-npx @tansuasici/claude-design-kit init --skills-only
+npx @tansuasici/agentic-design-kit init --skills-only
 ```
 
 | Written | What it is |
@@ -118,7 +122,7 @@ overwritten. An existing `.claude/settings.json` gets the kit's hooks merged in
 rather than replaced. If you already have a `CLAUDE.md`, the installer keeps it
 and warns; move your rules into `CLAUDE.project.md` and rerun with `--force`.
 
-`npx @tansuasici/claude-design-kit uninstall` (or `uninstall.sh`) removes only the files
+`npx @tansuasici/agentic-design-kit uninstall` (or `uninstall.sh`) removes only the files
 the kit installed and you haven't changed. The installer records them, with
 checksums, in `.claude/design-kit.manifest`; commit it with the rest of the kit.
 Files you edited, and your own files at the same paths, stay, and the uninstaller
@@ -134,14 +138,14 @@ its files by their checksums and writes the record on the next `init --upgrade`.
 Requirements: bash, git and python3 (Node 18+ for npx). The scan hooks (`slop-scan`, `motion-gate`)
 and the settings merge need python3; without it they stay silent.
 
-### Next to another Claude kit
+### Next to another Agentic kit
 
 The Marketing, Code and Research kits use the same `CLAUDE.md` and the same hook names, so two full installs can't share a folder (`--skills-only` can). `install.sh` and `uninstall.sh` stop and change nothing when they find one of those kits in the target folder.
 
 Install this kit into a subfolder instead, and open Claude Code in that subfolder:
 
 ```bash
-bash ~/claude-design-kit/install.sh "$PWD/design"
+bash ~/agentic-design-kit/install.sh "$PWD/design"
 cd design && claude
 ```
 

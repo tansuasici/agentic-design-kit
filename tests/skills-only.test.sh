@@ -160,9 +160,9 @@ done
 check "refuses --force" exits 2 bash "$KIT/install.sh" "$d" --skills-only --force
 if command -v node >/dev/null 2>&1; then
   d=$(fresh)
-  (cd "$d" && node "$KIT/bin/claude-design-kit.js" init --skills-only) >/dev/null
+  (cd "$d" && node "$KIT/bin/agentic-design-kit.js" init --skills-only) >/dev/null
   check "works from the npx CLI" sums_ok "$d"
-  (cd "$d" && node "$KIT/bin/claude-design-kit.js" uninstall --skills-only --force) >/dev/null
+  (cd "$d" && node "$KIT/bin/agentic-design-kit.js" uninstall --skills-only --force) >/dev/null
   check "and uninstalls from it" eq "$(find "$d" -mindepth 1)" ""
 fi
 

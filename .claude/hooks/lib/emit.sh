@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# emit.sh — Shared output helper for Claude Design Kit hooks
+# emit.sh — Shared output helper for Agentic Design Kit hooks
 #
 # Usage:
 #

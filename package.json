@@ -1,13 +1,13 @@
 {
-  "name": "@tansuasici/claude-design-kit",
+  "name": "@tansuasici/agentic-design-kit",
   "version": "0.2.5",
   "description": "Drop-in kit that makes Claude Code design interfaces that look chosen, not defaulted: design map, slop and motion hooks, audit skills and critic agents",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/tansuasici/claude-design-kit.git"
+    "url": "git+https://github.com/tansuasici/agentic-design-kit.git"
   },
-  "homepage": "https://claudedesignkit.tansuasici.com",
+  "homepage": "https://agenticdesignkit.tansuasici.com",
   "keywords": [
     "claude-code",
     "claude",
@@ -21,8 +21,8 @@
     "agent-config"
   ],
   "bin": {
-    "claude-design-kit": "bin/claude-design-kit.js",
-    "cdk": "bin/claude-design-kit.js"
+    "agentic-design-kit": "bin/agentic-design-kit.js",
+    "cdk": "bin/agentic-design-kit.js"
   },
   "scripts": {
     "validate": "bash scripts/validate.sh"

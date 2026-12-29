@@ -5,7 +5,7 @@
 
 if command -v sha256sum >/dev/null 2>&1; then sha() { sha256sum < "$1" | cut -d' ' -f1; }
 elif command -v shasum >/dev/null 2>&1; then sha() { shasum -a 256 < "$1" | cut -d' ' -f1; }
-else echo "claude-design-kit: needs sha256sum or shasum" >&2; exit 2; fi
+else echo "agentic-design-kit: needs sha256sum or shasum" >&2; exit 2; fi
 
 # same FILE SHA → FILE is a regular file with that checksum
 same() { [ -f "$1" ] && [ ! -L "$1" ] && [ "$(sha "$1")" = "$2" ]; }
