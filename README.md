@@ -65,7 +65,12 @@ session.
 ```
 
 Installed it earlier as `claude-design-kit@claude-design-kit`, from this repo's
-own marketplace? Uninstall it and install `design-kit@tansuasici`.
+own marketplace? Claude Code moves it to the new name, `agentic-design-kit`, when
+it updates the marketplace. The first session after that starts without the kit's
+hooks: run `/reload-plugins` once, or start a new session. If it says
+`Plugin claude-design-kit not found`, run `/plugin marketplace update claude-design-kit`
+first. To move to the shared marketplace instead, uninstall it and run the two
+lines above.
 
 **From a clone:**
 
