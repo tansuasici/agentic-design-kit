@@ -52,5 +52,7 @@ assets/logo.png
 bin/claude-design-kit.js
 hooks/hooks.json
 install.sh
+lib/skills-only.sh
+lib/skills-only.tsv
 package.json
 uninstall.sh

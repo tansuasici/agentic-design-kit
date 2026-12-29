@@ -6,6 +6,7 @@
 // invoked via npx or a git clone.
 //
 //   npx @tansuasici/claude-design-kit init [--upgrade|--gitignore|--dry-run|--force]
+//   npx @tansuasici/claude-design-kit init --skills-only [--upgrade|--dry-run]
 //   npx @tansuasici/claude-design-kit skills
 //   npx @tansuasici/claude-design-kit --version
 //
@@ -87,7 +88,9 @@ switch (cmd) {
 
 Usage:
   cdk init [--upgrade|--gitignore|--dry-run|--force]   Install the kit into the current dir
+  cdk init --skills-only [--upgrade|--dry-run]         Install only the skills, into .agents/ (Codex, Antigravity)
   cdk uninstall [--dry-run|--keep-project]              Remove the kit's files from the current dir
+  cdk uninstall --skills-only [--dry-run|--keep-project] Remove a --skills-only install
   cdk skills                                            List available /skills
   cdk --version                                         Print version
 

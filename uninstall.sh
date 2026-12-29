@@ -11,17 +11,20 @@
 #   --dry-run        Show what would be removed; change nothing
 #   --keep-project   Preserve overlay (CLAUDE.project.md, DESIGN_MAP.md, linear.md)
 #   --force          Remove without confirmation
+#   --skills-only    Remove a --skills-only install: the files in its manifest
+#                    that you haven't changed
 #
 set -euo pipefail
 
 SRC="$(cd "$(dirname "$0")" && pwd)"
-TARGET="$PWD"; DRYRUN=0; KEEP_PROJECT=0; FORCE=0
+TARGET="$PWD"; DRYRUN=0; KEEP_PROJECT=0; FORCE=0; SKILLS_ONLY=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) DRYRUN=1; shift ;;
     --keep-project) KEEP_PROJECT=1; shift ;;
     --force) FORCE=1; shift ;;
-    -h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --skills-only) SKILLS_ONLY=1; shift ;;
+    -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "Unknown flag: $1" >&2; exit 2 ;;
     *) TARGET="$1"; shift ;;
   esac
@@ -30,6 +33,15 @@ done
 TARGET="$(cd "$TARGET" 2>/dev/null && pwd || echo "$TARGET")"
 if [ "$SRC" = "$TARGET" ]; then
   echo "uninstall: refusing to uninstall the kit from its own checkout." >&2
+  exit 2
+fi
+
+if [ "$SKILLS_ONLY" = "1" ]; then
+  exec bash "$SRC/lib/skills-only.sh" uninstall "$SRC" "$TARGET" "$KEEP_PROJECT" "$DRYRUN" "$FORCE"
+fi
+# A full uninstall goes by name and would take the project's own CLAUDE.md.
+if [ -e "$TARGET/.agents/kits/design-kit/manifest" ] && [ ! -e "$TARGET/.claude/hooks/slop-scan.sh" ]; then
+  echo "uninstall: this folder has a --skills-only install. Nothing was removed. Rerun with --skills-only." >&2
   exit 2
 fi
 

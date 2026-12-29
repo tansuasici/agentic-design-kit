@@ -21,3 +21,5 @@ jobs:
       - uses: actions/checkout@v4
       - run: bash tests/install-other-kit.test.sh
       - run: bash tests/branch-protect.test.sh
+      - run: bash tests/hook-output.test.sh
+      - run: bash tests/skills-only.test.sh

@@ -80,6 +80,29 @@ bash ~/claude-design-kit/install.sh "$PWD"
 The npx installer is the full kit. The plugin is the lighter option when you
 want the skills and hooks without kit files in the repo.
 
+### Other agents (Codex, Antigravity)
+
+Install only the skills, for an agent that reads `.agents/skills/`:
+
+```bash
+npx @tansuasici/claude-design-kit init --skills-only
+```
+
+| Written | What it is |
+|---|---|
+| `.agents/skills/<skill>/` | The kit's skills. Frontmatter is only `name` and `description` |
+| `.agents/kits/design-kit/` | The `agent_docs` the skills read, and a manifest with a checksum per file |
+| `DESIGN_MAP.md` | The template, only if you don't have one |
+
+Nothing else is touched: not `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/` or `linear.md`. It works next to the other kits.
+
+- **Update** with `init --skills-only --upgrade`. Add `--dry-run` to see the changes first.
+- **Remove** with `uninstall --skills-only`. Add `--keep-project` to keep `DESIGN_MAP.md`.
+- **Files you changed** are never replaced or removed; the installer says which ones it kept.
+- **Name clash:** if a skill folder with the same name is already there from you or another kit, the installer keeps it, skips its own and warns.
+
+There are no hooks in this mode, so nothing checks an edit as it happens: run the `slop-audit` and `motion-review` skills instead. `/direction` in the kit's text means the skill named `direction`; start it the way your agent starts skills.
+
 ### Installer options
 
 | Flag | Description |
@@ -88,6 +111,7 @@ want the skills and hooks without kit files in the repo.
 | `--force` | Replace kit files that already exist |
 | `--gitignore` | Keep the kit out of your repo |
 | `--dry-run` | Print what would happen; change nothing |
+| `--skills-only` | Install only the skills, into `.agents/`. Takes `--upgrade` and `--dry-run` |
 
 Your overlay (`DESIGN_MAP.md`, `CLAUDE.project.md`, `linear.md`) is never
 overwritten. An existing `.claude/settings.json` gets the kit's hooks merged in
@@ -102,7 +126,7 @@ and the settings merge need python3; without it they stay silent.
 
 ### Next to another Claude kit
 
-The Marketing, Code and Research kits use the same `CLAUDE.md` and the same hook names, so two kits can't share a folder. `install.sh` and `uninstall.sh` stop and change nothing when they find one of those kits in the target folder.
+The Marketing, Code and Research kits use the same `CLAUDE.md` and the same hook names, so two full installs can't share a folder (`--skills-only` can). `install.sh` and `uninstall.sh` stop and change nothing when they find one of those kits in the target folder.
 
 Install this kit into a subfolder instead, and open Claude Code in that subfolder:
 

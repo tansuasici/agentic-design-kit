@@ -13,12 +13,16 @@
 #   --dry-run     Print what would happen; change nothing
 #   --force       Replace existing kit-managed files (the overlay is never
 #                 overwritten; .claude/settings.json is merged, not replaced)
+#   --skills-only Install only the skills, for agents other than Claude Code:
+#                 .agents/skills/, .agents/kits/design-kit/ and a DESIGN_MAP.md
+#                 if there is none. Works with --upgrade and --dry-run, and next
+#                 to other kits. Never replaces a file you changed.
 #
 set -euo pipefail
 
 SRC="$(cd "$(dirname "$0")" && pwd)"
 TARGET="$PWD"
-UPGRADE=0; GITIGNORE=0; DRYRUN=0; FORCE=0
+UPGRADE=0; GITIGNORE=0; DRYRUN=0; FORCE=0; SKILLS_ONLY=0
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -26,7 +30,8 @@ while [ $# -gt 0 ]; do
     --gitignore) GITIGNORE=1; shift ;;
     --dry-run) DRYRUN=1; shift ;;
     --force) FORCE=1; shift ;;
-    -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --skills-only) SKILLS_ONLY=1; shift ;;
+    -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "Unknown flag: $1" >&2; exit 2 ;;
     *) TARGET="$1"; shift ;;
   esac
@@ -38,6 +43,14 @@ if [ "$SRC" = "$TARGET" ]; then
   echo "Run this from your product repo, pointing at a kit checkout:" >&2
   echo "  bash /path/to/claude-design-kit/install.sh \"\$PWD\"" >&2
   exit 2
+fi
+
+if [ "$SKILLS_ONLY" = "1" ]; then
+  if [ "$FORCE" = "1" ] || [ "$GITIGNORE" = "1" ]; then
+    echo "install: --skills-only doesn't take --force or --gitignore: it never replaces your files and never edits .gitignore." >&2
+    exit 2
+  fi
+  exec bash "$SRC/lib/skills-only.sh" install "$SRC" "$TARGET" "$UPGRADE" "$DRYRUN"
 fi
 
 # Another Claude kit here uses the same CLAUDE.md and hook names. The map alone

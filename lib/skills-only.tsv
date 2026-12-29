@@ -1,0 +1,20 @@
+# Text that differs in a --skills-only install: file<TAB>text in the kit<TAB>text to install.
+# Each text must appear on exactly one line of its file; the installer stops if it doesn't.
+# agent_docs/ paths are rewritten afterwards, so write them the way the kit does.
+.claude/skills/learn-taste/SKILL.md	CLAUDE.project.md, or a project slop-scan check)	the project's AGENTS.md, or a project slop check)
+.claude/skills/learn-taste/SKILL.md	a check runs on every edit.	a check runs in every `/slop-audit`.
+.claude/skills/learn-taste/SKILL.md	`agent_docs/`, `CLAUDE.md` and the kit hooks are replaced on upgrade.	The kit's own files under `.agents/skills/` and `agent_docs/` are replaced on upgrade.
+.claude/skills/learn-taste/SKILL.md	**Does `DESIGN_MAP.md` or `CLAUDE.project.md` already say it?**	**Does `DESIGN_MAP.md` or the project's `AGENTS.md` already say it?**
+.claude/skills/learn-taste/SKILL.md	`CLAUDE.project.md → Conventions`	The project's `AGENTS.md`, where it keeps its conventions
+.claude/skills/learn-taste/SKILL.md	A line in `.claude/hooks/project/slop-patterns.txt` (below)	A line in `.agents/kits/design-kit/project/slop-patterns.txt` (below)
+.claude/skills/learn-taste/SKILL.md	`slop-scan.sh` also reads `.claude/hooks/project/slop-patterns.txt` (kit upgrades never touch it).	`/slop-audit` also searches for the patterns in `.agents/kits/design-kit/project/slop-patterns.txt`. Create the file with the first check; kit upgrades and uninstall never touch it.
+.claude/skills/learn-taste/SKILL.md	It warns on edited UI files like the kit's own checks; it never blocks.	Nothing runs it on save: `/slop-audit` reports matches as findings, and never blocks an edit.
+.claude/skills/learn-taste/SKILL.md	read `DESIGN_MAP.md → Don'ts`, `CLAUDE.project.md` and the project patterns	read `DESIGN_MAP.md → Don'ts`, the project's `AGENTS.md` and the project patterns
+.claude/skills/slop-audit/SKILL.md	Motion: `agent_docs/motion.md`.	Motion: `agent_docs/motion.md`. Project checks: if `.agents/kits/design-kit/project/slop-patterns.txt` exists, search the files in scope for each pattern in it (a Python regex, a tab, the message) and report the matches as findings.
+.claude/skills/design-brief/SKILL.md	`CLAUDE.project.md`	the project's `AGENTS.md`
+.claude/skills/motion-craft/SKILL.md	`.claude/hooks/motion-gate.sh` warns when an edited file adds motion without a reduced-motion guard or animates layout properties.	Nothing checks this for you on save. Before you finish, search every file you edited: added motion needs a `prefers-reduced-motion` guard, and no layout property is animated.
+agent_docs/direction.md	(`slop-scan.sh` warns when they appear in `DESIGN_MAP.md`.)	(Search `DESIGN_MAP.md` for them before you show it.)
+agent_docs/sections.md	It passes `slop-scan.sh` and `/slop-audit`	It passes `/slop-audit`
+agent_docs/sections.md	 (`CLAUDE.md` → Approval Required)	
+agent_docs/sections.md	so the repo's hooks and audits don't see them	so audits of this repo don't see them
+DESIGN_MAP.md	 slop-scan.sh flags them here.	
