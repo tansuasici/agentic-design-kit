@@ -7,6 +7,20 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 From 0.2.2 on, release-please writes each entry from the conventional commits
 merged since the last release.
 
+## [0.2.7](https://github.com/tansuasici/agentic-design-kit/compare/v0.2.6...v0.2.7) (2026-12-29)
+
+
+### Bug Fixes
+
+* **plugin:** a plugin installed as `claude-design-kit@claude-design-kit` moves to the new name instead of failing to load after a marketplace update; if its hooks don't run at first, run `/reload-plugins` once ([#31](https://github.com/tansuasici/agentic-design-kit/issues/31)) ([6f49564](https://github.com/tansuasici/agentic-design-kit/commit/6f49564))
+
+
+### Documentation
+
+* describe the kit for AI coding agents, not only Claude Code ([#32](https://github.com/tansuasici/agentic-design-kit/issues/32)) ([0dbf662](https://github.com/tansuasici/agentic-design-kit/commit/0dbf662))
+* use the new kit name in AGENTS.md ([#30](https://github.com/tansuasici/agentic-design-kit/issues/30)) ([1235211](https://github.com/tansuasici/agentic-design-kit/commit/1235211))
+* show the published version in the README badge ([e074263](https://github.com/tansuasici/agentic-design-kit/commit/e074263))
+
 ## [0.2.6](https://github.com/tansuasici/agentic-design-kit/compare/v0.2.5...v0.2.6) (2026-12-29)
 
 **Claude Design Kit is now Agentic Design Kit.** The npm package is `@tansuasici/agentic-design-kit`. To update a project that has the old one, run `npx @tansuasici/agentic-design-kit init --upgrade`. The `cdk` command and the `design-kit@tansuasici` plugin keep their names.
