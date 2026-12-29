@@ -52,7 +52,7 @@ case "$FILE_PATH" in
   *) exit 0 ;;
 esac
 
-if grep -q "design-kit-allow-slop" <<< "$(head -5 "$FILE_PATH")"; then
+if matches "$(head -5 "$FILE_PATH")" "design-kit-allow-slop"; then
   exit 0
 fi
 

@@ -43,12 +43,12 @@ MAP="$ROOT/DESIGN_MAP.md"
 if [ -f "$MAP" ]; then
   CHARACTER=$(section_line "$MAP" "Character")
   SIGNATURE=$(section_line "$MAP" "Signature")
-  if [ -z "$CHARACTER" ] || grep -q '<' <<< "$CHARACTER"; then
+  if [ -z "$CHARACTER" ] || [[ "$CHARACTER" == *"<"* ]]; then
     append_line "DESIGN_MAP.md is still the template. Run /design-brief, then /direction, before building UI."
   else
     append_line "DESIGN_MAP.md is filled in. Read it before any UI work."
     append_line "Character → $CHARACTER"
-    [ -n "$SIGNATURE" ] && ! grep -q '<' <<< "$SIGNATURE" && append_line "Signature → $SIGNATURE"
+    [ -n "$SIGNATURE" ] && [[ "$SIGNATURE" != *"<"* ]] && append_line "Signature → $SIGNATURE"
   fi
 else
   append_line "No DESIGN_MAP.md. Copy the kit template and run /design-brief before building UI."

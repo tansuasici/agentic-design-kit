@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
-# long-input.test.sh — the hooks give the same answer however long the input is
+# long-input.test.sh — the hooks give the same answer however long the input is,
+# and when no temp file can be written
 #
 # Usage: bash tests/long-input.test.sh
 #
@@ -75,6 +76,34 @@ one_line() {  # one_line HOOK COMMAND
 one_line block-dangerous-commands.sh 'rm -rf /etc'
 one_line branch-protect.sh 'git push --force origin feat/x'
 one_line branch-protect.sh 'git push origin main'
+
+many=$(printf 'git push origin feat/x\n%.0s' $(seq 1 7000))
+start=$SECONDS
+run branch-protect.sh command "$many"$'\n''git push origin main' none; got=$?
+if [ "$got" = 2 ] && [ $((SECONDS - start)) -lt 5 ]; then ok "2  the last of 7,001 pushes, in time"; else bad "2  the last of 7,001 pushes (got $got after $((SECONDS - start)) s)"; fi
+run branch-protect.sh command 'git push --force-with-lease origin feat/x'$'\n''git push -f origin feat/y' none; got=$?
+if [ "$got" = 2 ]; then ok "2  --force-with-lease on one push doesn't excuse -f on another"; else bad "2  -f after a --force-with-lease push (got $got)"; fi
+
+# bash 3.2 (macOS) writes here-strings to a temp file; without one the check never ran.
+echo "No temp file"
+if ! command -v sandbox-exec >/dev/null; then
+  echo "  skipped: needs sandbox-exec (macOS)"
+else
+  deny='(version 1)(allow default)(deny file-write*)(allow file-write* (literal "/dev/null"))'
+  no_temp() {  # no_temp CODE HOOK COMMAND
+    local got
+    python3 -c 'import json,sys; print(json.dumps({"tool_name":"Bash","tool_input":{"command":sys.argv[1]}}))' "$3" > "$work/in"
+    (cd "$work/repo" && CLAUDE_PROJECT_DIR="$work/repo" sandbox-exec -p "$deny" /bin/bash "$HOOKS/$2" < "$work/in" >/dev/null 2>&1); got=$?
+    if [ "$got" = "$1" ]; then ok "$1  $3"; else bad "$1  $3 (got $got)"; fi
+  }
+  no_temp 2 block-dangerous-commands.sh 'rm -rf /'
+  no_temp 2 block-dangerous-commands.sh 'git reset --hard'
+  no_temp 0 block-dangerous-commands.sh 'rm -rf ./dist'
+  no_temp 2 branch-protect.sh 'git push origin main'
+  no_temp 2 branch-protect.sh 'git push --force origin feat/x'
+  no_temp 2 branch-protect.sh 'git push'
+  no_temp 0 branch-protect.sh 'git push -u origin feat/x'
+fi
 
 echo "prompt-router.sh"
 run prompt-router.sh prompt 'design a logo' none; short=$(cat "$work/out")
