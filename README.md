@@ -103,7 +103,7 @@ npx @tansuasici/agentic-design-kit init --skills-only
 | Written | What it is |
 |---|---|
 | `.agents/skills/<skill>/` | The kit's skills. Frontmatter is only `name` and `description`. `slop-audit` is installed as `design-slop-audit`, because the Marketing Kit has a `slop-audit` too |
-| `.agents/kits/design-kit/` | The `agent_docs` the skills read, and a manifest with a checksum per file |
+| `.agents/kits/design-kit/` | The `agent_docs` the skills read, `VERSION` with the version of the kit they came from, and a manifest with a checksum per file |
 | `DESIGN_MAP.md` | The template, only if you don't have one |
 
 Nothing else is touched: not `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/` or `linear.md`. It works next to the other kits.

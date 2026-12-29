@@ -8,7 +8,7 @@
 # Installs the skills for agents that read .agents/skills/ (Codex, Antigravity).
 # Writes only:
 #   .agents/skills/<skill>/        the skills, without the hook and CLAUDE.md references
-#   .agents/kits/design-kit/       the agent_docs the skills read, and the manifest
+#   .agents/kits/design-kit/       the agent_docs the skills read, VERSION, and the manifest
 #   DESIGN_MAP.md                  from the template, only if it doesn't exist
 #
 # The manifest holds "<sha256>  <path>" for every file this script wrote. A file
@@ -21,6 +21,7 @@ export LC_ALL=C
 MODE="${1:?}"; SRC="${2:?}"; TARGET="${3:?}"; shift 3
 KIT_DIR=".agents/kits/design-kit"
 MANIFEST="$KIT_DIR/manifest"
+VERSION_FILE="$KIT_DIR/VERSION"
 # Skills another Claude kit also has. All kits share .agents/skills/, so these
 # always get the kit's prefix here, whichever kit is installed first.
 PREFIXED="slop-audit"
@@ -132,6 +133,8 @@ while IFS= read -r f; do
 done < <(find "$SRC/.claude/skills" -type f ! -name .DS_Store | sort)
 for f in "$SRC"/agent_docs/*.md; do render "agent_docs/${f##*/}" "$KIT_DIR/agent_docs/${f##*/}"; done
 render DESIGN_MAP.md DESIGN_MAP.md
+# Only the number: the kit's VERSION ends in a comment for release-please.
+sed 's/[[:space:]]*#.*//' "$SRC/VERSION" > "$stage/$VERSION_FILE"
 
 say ""; say "Agentic Design Kit (skills only) → $TARGET"
 [ "$DRYRUN" = "0" ] || say "  (dry run — no changes)"
@@ -180,6 +183,10 @@ while IFS= read -r f; do
   elif linked "$rel"; then
     warn "$rel is behind a symbolic link; skipped it."
     [ -z "$old" ] || record "$old" "$rel"
+  elif [ "$rel" = "$VERSION_FILE" ] && [ "$UPGRADE" = "0" ] && ! present "$to" \
+    && [ -f "$TARGET/$MANIFEST" ] && [ "$old" != "$new" ]; then
+    stale=$((stale + 1))   # the skills here may be older, so this number could be wrong
+    [ -z "$old" ] || record "$old" "$rel"
   elif ! present "$to"; then
     put "$rel" "create"; record "$new" "$rel"
   elif same "$to" "$new"; then
@@ -192,7 +199,8 @@ while IFS= read -r f; do
   else
     warn "$rel already exists and isn't this kit's; kept it."
   fi
-done < <(find "$stage" -type f | sort)
+done < <(find "$stage" -type f ! -path "$stage/$VERSION_FILE" | sort
+  printf '%s\n' "$stage/$VERSION_FILE")   # last, so an interrupted run never claims a version it didn't finish
 
 # Files an older version installed and this one no longer ships.
 if [ -f "$TARGET/$MANIFEST" ]; then
