@@ -1,10 +1,31 @@
 # Changelog
 
-All notable changes to Claude Design Kit will be documented in this file.
+All notable changes to Agentic Design Kit (Claude Design Kit until 0.2.5) will be
+documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 From 0.2.2 on, release-please writes each entry from the conventional commits
 merged since the last release.
+
+## [0.2.6](https://github.com/tansuasici/agentic-design-kit/compare/v0.2.5...v0.2.6) (2026-12-29)
+
+**Claude Design Kit is now Agentic Design Kit.** The npm package is `@tansuasici/agentic-design-kit`. To update a project that has the old one, run `npx @tansuasici/agentic-design-kit init --upgrade`. The `cdk` command and the `design-kit@tansuasici` plugin keep their names.
+
+**Update soon:** in 0.2.5 and earlier, a dangerous command followed by enough text got past the safety hooks.
+
+
+### Features
+
+* rename to Agentic Design Kit ([#28](https://github.com/tansuasici/agentic-design-kit/issues/28)) ([27a4543](https://github.com/tansuasici/agentic-design-kit/commit/27a4543))
+* `--skills-only` installs just the skills, for Codex, Antigravity and other agents; `slop-audit` installs there as `design-slop-audit` ([#27](https://github.com/tansuasici/agentic-design-kit/issues/27)) ([709738d](https://github.com/tansuasici/agentic-design-kit/commit/709738d), [cc2ee0d](https://github.com/tansuasici/agentic-design-kit/commit/cc2ee0d))
+
+
+### Bug Fixes
+
+* **hooks:** block dangerous commands and pushes however long the command is, and when no temp file can be written ([#27](https://github.com/tansuasici/agentic-design-kit/issues/27)) ([e3d6ab5](https://github.com/tansuasici/agentic-design-kit/commit/e3d6ab5), [0e2ca79](https://github.com/tansuasici/agentic-design-kit/commit/0e2ca79))
+* **hooks:** send block reasons to stderr, where Claude sees them; in plugin mode the project's own rules win ([#27](https://github.com/tansuasici/agentic-design-kit/issues/27)) ([b34210c](https://github.com/tansuasici/agentic-design-kit/commit/b34210c))
+* **uninstall:** remove only files the kit wrote and you haven't changed ([#27](https://github.com/tansuasici/agentic-design-kit/issues/27)) ([e66890f](https://github.com/tansuasici/agentic-design-kit/commit/e66890f), [943d90a](https://github.com/tansuasici/agentic-design-kit/commit/943d90a))
+* **install:** `--upgrade` keeps and lists your own and edited files; `--force` saves them in `.claude/design-kit-backup/` first ([#27](https://github.com/tansuasici/agentic-design-kit/issues/27)) ([4b5cf62](https://github.com/tansuasici/agentic-design-kit/commit/4b5cf62), [06dd9eb](https://github.com/tansuasici/agentic-design-kit/commit/06dd9eb))
 
 ## [0.2.5](https://github.com/tansuasici/claude-design-kit/compare/v0.2.4...v0.2.5) (2026-12-26)
 
