@@ -33,5 +33,8 @@
       "homepage": "https://agenticdesignkit.tansuasici.com",
       "license": "MIT"
     }
-  ]
+  ],
+  "renames": {
+    "claude-design-kit": "agentic-design-kit"
+  }
 }

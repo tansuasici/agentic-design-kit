@@ -62,6 +62,16 @@ if plugin_cmds != expected:
         print(f"FAIL hooks.json extra {x}")
     ok = False
 
+# A plugin name people installed must stay an entry or be renamed to one:
+# otherwise their plugin stops loading at the next marketplace update.
+market = json.load(open(".claude-plugin/marketplace.json"))
+entries = {p["name"] for p in market["plugins"]}
+renames = market.get("renames", {})
+for name in ["claude-design-kit", "agentic-design-kit"]:
+    if renames.get(name, name) not in entries:
+        print(f"FAIL marketplace.json: {name} is neither an entry nor renamed to one")
+        ok = False
+
 if ok:
     print(f"ok   plugin.json has no agents/hooks key; hooks.json matches settings.json ({len(plugin_cmds)} hooks)")
 sys.exit(0 if ok else 1)
