@@ -26,6 +26,9 @@ bash tests/branch-protect.test.sh
 echo "==> hook messages"
 bash tests/hook-output.test.sh
 
+echo "==> long input"
+bash tests/long-input.test.sh
+
 echo "==> skills-only install"
 bash tests/skills-only.test.sh
 

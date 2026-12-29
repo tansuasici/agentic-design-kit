@@ -22,7 +22,8 @@ LOWER=$(printf '%s' "$PROMPT" | tr '[:upper:]' '[:lower:]')
 REMINDERS=""
 append() { REMINDERS="${REMINDERS}${1}"$'\n'; }
 # Whole words only: "logout" is not "logo", "transform" is not "form".
-has() { printf '%s' "$LOWER" | grep -qE "(^|[^a-z])($1)([^a-z]|$)"; }
+# <<<, not a pipe: under pipefail a long prompt would lose the match.
+has() { grep -qE "(^|[^a-z])($1)([^a-z]|$)" <<< "$LOWER"; }
 
 # Vague aesthetic requests
 if has '(make it|look) (better|nicer|pretty|prettier|modern|premium|clean)|beautif[a-z]*|polish (it|this|up|the (ui|page|design|screen))|redesign[a-z]*|revamp[a-z]*|looks? (generic|ai|cheap|bland)'; then

@@ -25,4 +25,5 @@ jobs:
       - run: bash tests/uninstall.test.sh
       - run: bash tests/branch-protect.test.sh
       - run: bash tests/hook-output.test.sh
+      - run: bash tests/long-input.test.sh
       - run: bash tests/skills-only.test.sh

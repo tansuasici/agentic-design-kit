@@ -38,7 +38,7 @@ case "$FILE_PATH" in
   *) exit 0 ;;
 esac
 
-if head -5 "$FILE_PATH" | grep -q "design-kit-allow-motion" 2>/dev/null; then
+if grep -q "design-kit-allow-motion" <<< "$(head -5 "$FILE_PATH")"; then
   exit 0
 fi
 

@@ -33,6 +33,9 @@ TOOL_NAME=$(parse_json_field "tool_name")
 COMMAND=$(parse_json_field "command")
 [ -z "$COMMAND" ] && exit 0
 
+# Match with `grep -q … <<< "$TEXT"`, never `echo "$TEXT" | grep -q`: under
+# pipefail a long text makes echo fail once grep has its match, and the match is lost.
+
 # `git push` possibly preceded by global options like `git -c key=val push`.
 # Matching the prefix means `git -c color.ui=always push origin main` can't slip by.
 GIT_PUSH='git\s+(-c\s+\S+\s+)*push'
@@ -54,9 +57,9 @@ check_push() {
 
   # Force push: always block, whatever the branch. --force-with-lease is allowed
   # (it only overwrites if the remote matches expectations).
-  if echo "$seg" | grep -qE -- "${GIT_PUSH}\s+(.*\s)?--force-with-lease"; then
+  if grep -qE -- "${GIT_PUSH}\s+(.*\s)?--force-with-lease" <<< "$seg"; then
     :
-  elif echo "$seg" | grep -qE -- "${GIT_PUSH}\s+(.*\s)?(--force|-f)(\s|$)"; then
+  elif grep -qE -- "${GIT_PUSH}\s+(.*\s)?(--force|-f)(\s|$)" <<< "$seg"; then
     block "BLOCKED: Force push detected" "" \
       "Force pushing can overwrite remote history." \
       "Consider using --force-with-lease for a safer alternative," \
@@ -69,15 +72,15 @@ check_push() {
   #   2. a refspec whose DESTINATION is protected: HEAD:main | local:master |
   #      main:main. `git push origin main:feature` is allowed: that pushes
   #      local main to a feature branch, not to remote main.
-  if echo "$seg" | grep -qE "${GIT_PUSH}\s+(\S+\s+)*\+?(main|master)(\s|$)" \
-    || echo "$seg" | grep -qE "${GIT_PUSH}\s+(\S+\s+)*\S*:(refs/heads/)?(main|master)(\s|$)"; then
+  if grep -qE "${GIT_PUSH}\s+(\S+\s+)*\+?(main|master)(\s|$)" <<< "$seg" \
+    || grep -qE "${GIT_PUSH}\s+(\S+\s+)*\S*:(refs/heads/)?(main|master)(\s|$)" <<< "$seg"; then
     block "BLOCKED: Direct push to main/master branch" "${FEATURE_HINT[@]}"
   fi
 
   # `git push <remote> HEAD`, or a bare `git push` (optionally -u and a
   # remote), while on main/master.
-  if echo "$seg" | grep -qE "${GIT_PUSH}\s+\S+\s+HEAD(\s|$)" \
-    || echo "$seg" | grep -qE "^\s*${GIT_PUSH}(\s+(-u|--set-upstream))?(\s+origin)?\s*$"; then
+  if grep -qE "${GIT_PUSH}\s+\S+\s+HEAD(\s|$)" <<< "$seg" \
+    || grep -qE "^\s*${GIT_PUSH}(\s+(-u|--set-upstream))?(\s+origin)?\s*$" <<< "$seg"; then
     current=$(git branch --show-current 2>/dev/null) || current=""
     if [ "$current" = "main" ] || [ "$current" = "master" ]; then
       block "BLOCKED: this push resolves to protected branch '$current'" "${FEATURE_HINT[@]}"
@@ -85,11 +88,13 @@ check_push() {
   fi
 }
 
-# Split the command into its parts and check each part that is a git push.
+# Split the command into its parts and check each part that is a git push. One
+# grep picks the pushes: a process per part is slow enough on a long command for
+# the hook to time out, and a hook that times out doesn't block.
+PUSHES=$(awk '{ gsub(/&&|\|\||;|\|/, "\n"); print }' <<< "$COMMAND" | grep -E "(^|\s)${GIT_PUSH}(\s|$)" || true)
+[ -z "$PUSHES" ] && exit 0
 while IFS= read -r seg; do
-  if echo "$seg" | grep -qE "(^|\s)${GIT_PUSH}(\s|$)"; then
-    check_push "$seg"
-  fi
-done < <(printf '%s\n' "$COMMAND" | awk '{ gsub(/&&|\|\||;|\|/, "\n"); print }')
+  check_push "$seg"
+done <<< "$PUSHES"
 
 exit 0
