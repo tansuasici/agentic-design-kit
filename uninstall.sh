@@ -4,24 +4,30 @@
 #
 #   bash uninstall.sh [TARGET_DIR] [flags]
 #
-# Removes only the files the kit installs (listed from this kit checkout), so
-# your own skills, agents and hooks under .claude/ stay.
+# Removes the files install.sh recorded in .claude/design-kit.manifest, while they
+# are unchanged. Files you edited, and your own files at the same paths, stay.
+# An install from before the manifest existed: a file goes if it matches what a
+# kit version installed there.
 #
 # Flags:
 #   --dry-run        Show what would be removed; change nothing
-#   --keep-project   Preserve overlay (CLAUDE.project.md, DESIGN_MAP.md, linear.md)
+#   --keep-project   Keep the overlay (CLAUDE.project.md, DESIGN_MAP.md, linear.md)
+#                    even if you never changed it
 #   --force          Remove without confirmation
+#   --skills-only    Remove a --skills-only install: the files in its manifest
+#                    that you haven't changed
 #
 set -euo pipefail
 
 SRC="$(cd "$(dirname "$0")" && pwd)"
-TARGET="$PWD"; DRYRUN=0; KEEP_PROJECT=0; FORCE=0
+TARGET="$PWD"; DRYRUN=0; KEEP_PROJECT=0; FORCE=0; SKILLS_ONLY=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) DRYRUN=1; shift ;;
     --keep-project) KEEP_PROJECT=1; shift ;;
     --force) FORCE=1; shift ;;
-    -h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --skills-only) SKILLS_ONLY=1; shift ;;
+    -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "Unknown flag: $1" >&2; exit 2 ;;
     *) TARGET="$1"; shift ;;
   esac
@@ -30,6 +36,15 @@ done
 TARGET="$(cd "$TARGET" 2>/dev/null && pwd || echo "$TARGET")"
 if [ "$SRC" = "$TARGET" ]; then
   echo "uninstall: refusing to uninstall the kit from its own checkout." >&2
+  exit 2
+fi
+
+if [ "$SKILLS_ONLY" = "1" ]; then
+  exec bash "$SRC/lib/skills-only.sh" uninstall "$SRC" "$TARGET" "$KEEP_PROJECT" "$DRYRUN" "$FORCE"
+fi
+# A full uninstall goes by name and would take the project's own files.
+if [ -e "$TARGET/.agents/kits/design-kit/manifest" ] && [ ! -e "$TARGET/.claude/hooks/slop-scan.sh" ]; then
+  echo "uninstall: this folder has a --skills-only install. Nothing was removed. Rerun with --skills-only." >&2
   exit 2
 fi
 
@@ -45,36 +60,62 @@ for pair in MARKETING_MAP.md:.claude/hooks/claim-scan.sh .claude/hooks/secret-sc
   exit 2
 done
 
-# Kit-managed files, file by file, from the kit's own tree.
-to_remove=( "CLAUDE.md" )
-while IFS= read -r f; do to_remove+=( "${f#"$SRC"/}" ); done < <(
-  find "$SRC/.claude/agents" "$SRC/.claude/hooks" "$SRC/.claude/skills" -type f | sort
-)
-for d in slop-signs tokens motion interface-guidelines direction brand-identity sections; do
-  to_remove+=( "agent_docs/$d.md" )
-done
-[ "$KEEP_PROJECT" = "0" ] && to_remove+=( "CLAUDE.project.md" "DESIGN_MAP.md" "linear.md" )
+source "$SRC/lib/manifest.sh"
+MANIFEST=".claude/design-kit.manifest"
+SETTINGS=".claude/settings.json"
 
-# settings.json goes only if it is still exactly the kit's copy.
-SETTINGS_NOTE=""
-if [ -e "$TARGET/.claude/settings.json" ]; then
-  if cmp -s "$SRC/.claude/settings.json" "$TARGET/.claude/settings.json"; then
-    to_remove+=( ".claude/settings.json" )
+# Every path to look at: what this kit version installs, plus what the manifest lists.
+paths=$( {
+  sed '/^#/d; s/^[0-9a-f]*  //' "$SRC/lib/released.sums"
+  printf '%s\n' CLAUDE.md CLAUDE.project.md DESIGN_MAP.md linear.md "$SETTINGS"
+  find "$SRC/.claude/agents" "$SRC/.claude/hooks" "$SRC/.claude/skills" "$SRC/agent_docs" -type f ! -name .DS_Store | while IFS= read -r f; do printf '%s\n' "${f#"$SRC"/}"; done
+  if [ -f "$TARGET/$MANIFEST" ]; then sed '/^#/d; s/^[0-9a-f]*  //' "$TARGET/$MANIFEST"; fi
+} | LC_ALL=C sort -u )
+
+to_remove=(); keep=(); kept_hook=0
+while IFS= read -r rel; do
+  # A manifest edited by hand can't reach outside the kit's places.
+  case "$rel" in
+    *..*) continue ;;
+    CLAUDE.md|CLAUDE.project.md|DESIGN_MAP.md|linear.md|.claude/*|agent_docs/*) ;;
+    *) continue ;;
+  esac
+  { [ -e "$TARGET/$rel" ] || [ -L "$TARGET/$rel" ]; } || continue
+  case "$rel" in CLAUDE.project.md|DESIGN_MAP.md|linear.md)
+    if [ "$KEEP_PROJECT" = "1" ]; then keep+=( "$rel (--keep-project)" ); continue; fi ;;
+  esac
+  why=""
+  if [ -f "$TARGET/$MANIFEST" ]; then
+    sum=$(recorded "$TARGET/$MANIFEST" "$rel")
+    if [ -z "$sum" ]; then why="yours; the kit didn't install it"
+    elif ! same "$TARGET/$rel" "$sum"; then why="changed since install"; fi
   else
-    SETTINGS_NOTE="  keep    .claude/settings.json (changed since install; remove the kit's \"hooks\" entries by hand)"
+    if [ -z "$(kit_sum "$TARGET/$MANIFEST" "$SRC/lib/released.sums" "$TARGET" "$rel")" ]; then why="yours, or edited"; fi
   fi
+  if [ -z "$why" ]; then to_remove+=( "$rel" ); continue; fi
+  [ "$rel" != "$SETTINGS" ] || why="$why; remove the kit's \"hooks\" entries by hand"
+  keep+=( "$rel ($why)" )
+  case "$rel" in .claude/hooks/lib/*) ;; .claude/hooks/*) kept_hook=1 ;; esac
+done <<< "$paths"
+
+# A hook that stays needs its library: branch-protect.sh and
+# block-dangerous-commands.sh block every command when they can't load it.
+if [ "$kept_hook" = "1" ]; then
+  rest=()
+  for rel in "${to_remove[@]+"${to_remove[@]}"}"; do
+    case "$rel" in .claude/hooks/lib/*) keep+=( "$rel (a hook that stays uses it)" ) ;; *) rest+=( "$rel" ) ;; esac
+  done
+  to_remove=( "${rest[@]+"${rest[@]}"}" )
 fi
+if [ -f "$TARGET/$MANIFEST" ]; then to_remove+=( "$MANIFEST" ); fi
 
 echo ""
 echo "Claude Design Kit uninstall → $TARGET"
 [ "$DRYRUN" = "1" ] && echo "  (dry run)"
 echo ""
-n=0
-for rel in "${to_remove[@]}"; do
-  [ -e "$TARGET/$rel" ] || continue
-  echo "  remove  $rel"; n=$((n + 1))
-done
-[ -n "$SETTINGS_NOTE" ] && echo "$SETTINGS_NOTE"
+n=${#to_remove[@]}
+for rel in "${to_remove[@]+"${to_remove[@]}"}"; do echo "  remove  $rel"; done
+for line in "${keep[@]+"${keep[@]}"}"; do echo "  keep    $line"; done
 [ -d "$TARGET/.hook-state" ] && echo "  remove  .hook-state/"
 [ "$n" = "0" ] && [ ! -d "$TARGET/.hook-state" ] && { echo "  nothing to remove"; exit 0; }
 
@@ -84,7 +125,7 @@ if [ "$FORCE" = "0" ]; then
   case "$ans" in y|Y|yes) ;; *) echo "Aborted."; exit 0 ;; esac
 fi
 
-for rel in "${to_remove[@]}"; do rm -f "${TARGET:?}/$rel"; done
+for rel in "${to_remove[@]+"${to_remove[@]}"}"; do rm -f "${TARGET:?}/${rel:?}"; done
 rm -rf "${TARGET:?}/.hook-state"
 # Drop directories the kit created, but only once they are empty.
 find "$TARGET/.claude" "$TARGET/agent_docs" -depth -type d -empty -delete 2>/dev/null || true

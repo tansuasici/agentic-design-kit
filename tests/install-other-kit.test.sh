@@ -131,6 +131,20 @@ passes "upgrade" "$code" "$out"
 out=$(bash "$KIT/uninstall.sh" "$d" --force 2>&1); code=$?
 passes "uninstall" "$code" "$out" gone "$d/DESIGN_MAP.md"
 
+passes "uninstall removes the kit's CLAUDE.md" 0 "" gone "$d/CLAUDE.md"
+
+echo "a repo's own CLAUDE.md"
+d=$(fresh_dir); printf 'mine\n' > "$d/CLAUDE.md"
+bash "$KIT/install.sh" "$d" >/dev/null 2>&1
+out=$(bash "$KIT/uninstall.sh" "$d" --dry-run 2>&1)
+if [[ "$out" == *"keep    CLAUDE.md"* && "$out" != *"remove  CLAUDE.md"* ]]; then ok "uninstall --dry-run says it stays"; else bad "uninstall --dry-run says it stays" "$out"; fi
+out=$(bash "$KIT/uninstall.sh" "$d" --force 2>&1); code=$?
+passes "uninstall keeps it" "$code" "$out" is_mine "$d/CLAUDE.md"
+passes "and still removes the kit" 0 "" gone "$d/.claude/hooks/slop-scan.sh"
+d=$(fresh_dir); bash "$KIT/install.sh" "$d" >/dev/null 2>&1; printf 'my rule\n' >> "$d/CLAUDE.md"
+out=$(bash "$KIT/uninstall.sh" "$d" --force 2>&1); code=$?
+passes "the kit's CLAUDE.md with your edits stays too" "$code" "$out" grep -q 'my rule' "$d/CLAUDE.md"
+
 echo "the way out the uninstall message gives"
 d=$(other_kit marketing)
 mv "$d/MARKETING_MAP.md" "$work/moved.md"

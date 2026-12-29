@@ -43,12 +43,12 @@ MAP="$ROOT/DESIGN_MAP.md"
 if [ -f "$MAP" ]; then
   CHARACTER=$(section_line "$MAP" "Character")
   SIGNATURE=$(section_line "$MAP" "Signature")
-  if [ -z "$CHARACTER" ] || printf '%s' "$CHARACTER" | grep -q '<'; then
+  if [ -z "$CHARACTER" ] || [[ "$CHARACTER" == *"<"* ]]; then
     append_line "DESIGN_MAP.md is still the template. Run /design-brief, then /direction, before building UI."
   else
     append_line "DESIGN_MAP.md is filled in. Read it before any UI work."
     append_line "Character → $CHARACTER"
-    [ -n "$SIGNATURE" ] && ! printf '%s' "$SIGNATURE" | grep -q '<' && append_line "Signature → $SIGNATURE"
+    [ -n "$SIGNATURE" ] && [[ "$SIGNATURE" != *"<"* ]] && append_line "Signature → $SIGNATURE"
   fi
 else
   append_line "No DESIGN_MAP.md. Copy the kit template and run /design-brief before building UI."
@@ -56,6 +56,10 @@ fi
 # Plugin install: the kit's docs and templates stay in the plugin, not the project.
 if [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] && [ ! -d "$ROOT/agent_docs" ]; then
   append_line "Kit runs as a plugin: read agent_docs/*.md from $CLAUDE_PLUGIN_ROOT/agent_docs/, and copy the DESIGN_MAP.md template from $CLAUDE_PLUGIN_ROOT/DESIGN_MAP.md."
+fi
+# The plugin lands in projects with rules of their own, so say which ones win.
+if [ -n "${CLAUDE_PLUGIN_ROOT:-}" ]; then
+  append_line "Project rules win: where the project's AGENTS.md or CLAUDE.md conflicts with this kit, follow the project. If the project names another place for tasks, use that instead of linear.md."
 fi
 if [ -f "$ROOT/CLAUDE.project.md" ]; then
   if grep -q '<\.\.\.>' "$ROOT/CLAUDE.project.md" 2>/dev/null; then

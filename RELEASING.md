@@ -13,8 +13,8 @@ npm run validate
 ```
 
 This runs the same checks as `validate.yml`: the plugin manifest
-(`scripts/check-plugin.sh`), install alongside another kit, and the
-branch-protect hook tests. Run it on the branch before you open or merge a PR.
+(`scripts/check-plugin.sh`), install alongside another kit, the
+`--skills-only` install, and the hook tests. Run it on the branch before you open or merge a PR.
 
 ## 2. Cut the release PR
 
