@@ -4,7 +4,7 @@
 
 <h1 align="center">Agentic Design Kit</h1>
 
-<p align="center">Drop-in templates that make Claude Code design like an opinionated designer-engineer instead of a template generator: interfaces that look chosen, not defaulted.</p>
+<p align="center">A design discipline for AI coding agents. The direction is written before any CSS, default-looking choices are flagged after each edit, and a separate critic reviews the result.</p>
 
 <p align="center">
   <a href="https://github.com/tansuasici/agentic-design-kit/blob/main/CHANGELOG.md">Changelog</a>
@@ -17,7 +17,7 @@
 
 ## The Problem
 
-Out of the box, Claude Code builds interfaces that work and look like every
+Out of the box, an AI agent builds interfaces that work and look like every
 other AI-built page. It will:
 - Reach for a purple-to-blue gradient, a glowing orb and an indigo accent
 - Describe the product as "clean, modern, seamless" and design to that
@@ -51,7 +51,10 @@ From your product repo:
 npx @tansuasici/agentic-design-kit init
 ```
 
-Then start a Claude Code session and run `/design-brief`, then `/direction`.
+The default install is for Claude Code. For other agents, add `--skills-only`;
+the hooks run only in Claude Code.
+
+Then start a session and run `/design-brief`, then `/direction`.
 `DESIGN_MAP.md` is the single most important file: it is read first every
 session.
 

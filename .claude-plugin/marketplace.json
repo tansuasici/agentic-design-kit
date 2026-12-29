@@ -6,7 +6,7 @@
     "url": "https://github.com/tansuasici"
   },
   "metadata": {
-    "description": "Design discipline kit for Claude Code: interfaces that look chosen, not defaulted.",
+    "description": "A design discipline for AI coding agents: interfaces that look chosen, not defaulted.",
     "version": "0.2.6"
   },
   "plugins": [
