@@ -118,9 +118,16 @@ overwritten. An existing `.claude/settings.json` gets the kit's hooks merged in
 rather than replaced. If you already have a `CLAUDE.md`, the installer keeps it
 and warns; move your rules into `CLAUDE.project.md` and rerun with `--force`.
 
-`npx @tansuasici/claude-design-kit uninstall` (or `uninstall.sh`) deletes the kit's files by name;
-`--keep-project` also keeps the overlay. A `CLAUDE.md` or `.claude/settings.json`
-that isn't exactly the kit's copy stays, and the uninstaller says so.
+`npx @tansuasici/claude-design-kit uninstall` (or `uninstall.sh`) removes only the files
+the kit installed and you haven't changed. The installer records them, with
+checksums, in `.claude/design-kit.manifest`; commit it with the rest of the kit.
+Files you edited, and your own files at the same paths, stay, and the uninstaller
+lists them. `--keep-project` also keeps an overlay you never filled in.
+
+An install from 0.2.5 or earlier has no such record. `init --upgrade`
+creates one, but commit first: it replaces every file at the kit's paths, your own
+`CLAUDE.md` included. Without a record, the uninstaller removes only exact copies of its own
+version's files.
 
 Requirements: bash, git and python3 (Node 18+ for npx). The scan hooks (`slop-scan`, `motion-gate`)
 and the settings merge need python3; without it they stay silent.

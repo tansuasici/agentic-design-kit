@@ -29,9 +29,7 @@ say()  { printf '%s\n' "$1"; }
 warn() { printf '  WARNING: %s\n' "$1" >&2; }
 die()  { printf '%s: %s\n' "$MODE" "$1" >&2; exit 2; }
 
-if command -v sha256sum >/dev/null 2>&1; then sha() { sha256sum < "$1" | cut -d' ' -f1; }
-elif command -v shasum >/dev/null 2>&1; then sha() { shasum -a 256 < "$1" | cut -d' ' -f1; }
-else die "needs sha256sum or shasum"; fi
+source "$SRC/lib/manifest.sh"
 
 # Behind a link, writes would land somewhere else, such as in .claude/skills.
 for d in .agents .agents/skills .agents/kits "$KIT_DIR" "$MANIFEST"; do
@@ -39,12 +37,6 @@ for d in .agents .agents/skills .agents/kits "$KIT_DIR" "$MANIFEST"; do
 done
 
 present() { [ -e "$1" ] || [ -L "$1" ]; }
-# same FILE SHA → FILE is a regular file with that checksum
-same() { [ -f "$1" ] && [ ! -L "$1" ] && [ "$(sha "$1")" = "$2" ]; }
-recorded() {  # recorded PATH → the checksum the manifest has for it, or nothing
-  [ -f "$TARGET/$MANIFEST" ] || return 0
-  awk -v p="$1" '!/^#/ && substr($0, 67) == p { print substr($0, 1, 64); exit }' "$TARGET/$MANIFEST"
-}
 # Only paths this mode can have written; a manifest edited by hand can't reach further.
 ours() {
   case "$1" in *..*) return 1 ;; esac
@@ -182,7 +174,7 @@ while IFS= read -r f; do
     s="${rel#.agents/skills/}"; s="${s%%/*}"
     case "$taken" in *" $s "*) continue ;; esac ;;
   esac
-  new=$(sha "$f"); old=$(recorded "$rel")
+  new=$(sha "$f"); old=$(recorded "$TARGET/$MANIFEST" "$rel")
   if [ "$rel" = "DESIGN_MAP.md" ] && present "$to"; then
     [ -z "$old" ] || record "$old" "$rel"   # the project's from here on, upgrades included
   elif linked "$rel"; then

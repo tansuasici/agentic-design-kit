@@ -69,6 +69,25 @@ for pair in MARKETING_MAP.md:.claude/hooks/claim-scan.sh .claude/hooks/secret-sc
 done
 
 say() { printf '%s\n' "$1"; }
+
+# .claude/design-kit.manifest lists the files this installer wrote, with their
+# checksums. uninstall.sh removes only those, and only while they are unchanged.
+source "$SRC/lib/manifest.sh"
+MANIFEST=".claude/design-kit.manifest"
+work=$(mktemp -d)
+trap 'rm -rf "${work:?}"' EXIT
+: > "$work/manifest"
+note() {  # note REL FROM WROTE → record REL if the kit wrote it now or before, or if it equals FROM
+  local rel="$1" from="$2" wrote="${3:-0}" old
+  [ "$DRYRUN" = "0" ] && [ -f "$TARGET/$rel" ] || return 0
+  if [ "$wrote" = "1" ] || cmp -s "$from" "$TARGET/$rel"; then
+    printf '%s  %s\n' "$(sha "$TARGET/$rel")" "$rel" >> "$work/manifest"
+  else
+    old=$(recorded "$TARGET/$MANIFEST" "$rel")
+    [ -z "$old" ] || printf '%s  %s\n' "$old" "$rel" >> "$work/manifest"
+  fi
+}
+
 do_cp() {  # do_cp SRC_REL [overlay]  (file or dir); overlay files are never replaced; honors --dry-run
   local rel="$1" overlay="${2:-0}"
   local from="$SRC/$rel" to="$TARGET/$rel"
@@ -79,14 +98,15 @@ do_cp() {  # do_cp SRC_REL [overlay]  (file or dir); overlay files are never rep
     return 0
   fi
   if [ "$overlay" = "1" ] && [ -e "$to" ]; then
-    say "  skip (overlay, kept)   $rel"; return 0
+    say "  skip (overlay, kept)   $rel"; note "$rel" "$from"; return 0
   fi
   if [ -e "$to" ] && [ "$FORCE" = "0" ] && [ "$UPGRADE" = "0" ]; then
-    say "  exists (use --force / --upgrade to replace)  $rel"; return 0
+    say "  exists (use --force / --upgrade to replace)  $rel"; note "$rel" "$from"; return 0
   fi
   if [ "$DRYRUN" = "1" ]; then say "  would copy  $rel"; return 0; fi
   mkdir -p "$(dirname "$to")"
   cp "$from" "$to"
+  note "$rel" "$from" 1
   say "  copied  $rel"
 }
 
@@ -117,6 +137,9 @@ if [ ! -e "$TARGET/$SETTINGS" ]; then
 elif [ "$DRYRUN" = "1" ]; then
   say "  would merge kit hooks into  $SETTINGS"
 elif command -v python3 >/dev/null 2>&1; then
+  # Still as the kit wrote it, so it stays the kit's after the merge.
+  settings_sum=$(recorded "$TARGET/$MANIFEST" "$SETTINGS"); settings_ours=0
+  if [ -n "$settings_sum" ] && same "$TARGET/$SETTINGS" "$settings_sum"; then settings_ours=1; fi
   if python3 - "$SRC/$SETTINGS" "$TARGET/$SETTINGS" <<'PY'
 import json, sys
 kit = json.load(open(sys.argv[1]))
@@ -135,7 +158,7 @@ if json.dumps(user, sort_keys=True) != before:
         json.dump(user, f, indent=2)
         f.write("\n")
 PY
-  then say "  merged kit hooks into  $SETTINGS"
+  then say "  merged kit hooks into  $SETTINGS"; note "$SETTINGS" "$SRC/$SETTINGS" "$settings_ours"
   else say "  WARNING: could not parse $SETTINGS; add the \"hooks\" block from $SRC/$SETTINGS by hand"
   fi
 else
@@ -157,23 +180,27 @@ if [ ! -e "$TARGET/linear.md" ]; then
   if [ "$DRYRUN" = "1" ]; then
     say "  would create  linear.md"
   else
-    cat > "$TARGET/linear.md" <<'EOF'
-# linear.md
-
-> Open design work for this project. **Now** is this session's work; **Next**
-> is queued; **Later** is ideas noticed in passing. Single task file; don't
-> create `tasks/todo.md`.
-
-## Now
-
-## Next
-
-## Later
-EOF
+    cp "$SRC/lib/linear.template.md" "$TARGET/linear.md"
+    note "linear.md" "$SRC/lib/linear.template.md" 1
     say "  created  linear.md"
   fi
 else
   say "  skip (overlay, kept)   linear.md"
+  note "linear.md" "$SRC/lib/linear.template.md"
+fi
+
+if [ "$DRYRUN" = "0" ]; then
+  # Keep the lines for files an older version installed and this one doesn't have.
+  if [ -f "$TARGET/$MANIFEST" ]; then
+    while IFS= read -r line; do
+      case "$line" in \#*|"") continue ;; esac
+      rel="${line#*  }"
+      if [ -e "$TARGET/$rel" ] && [ -z "$(recorded "$work/manifest" "$rel")" ]; then printf '%s\n' "$line" >> "$work/manifest"; fi
+    done < "$TARGET/$MANIFEST"
+  fi
+  mkdir -p "$TARGET/.claude"
+  { echo "# Files Claude Design Kit installed, with their checksums. uninstall.sh reads this; keep it."
+    LC_ALL=C sort -k2 "$work/manifest"; } > "$TARGET/$MANIFEST"
 fi
 
 # Hooks must stay executable

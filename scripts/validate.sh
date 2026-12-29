@@ -17,6 +17,9 @@ echo "==> plugin manifest"
 echo "==> install alongside another kit"
 bash tests/install-other-kit.test.sh
 
+echo "==> uninstall"
+bash tests/uninstall.test.sh
+
 echo "==> branch-protect hook"
 bash tests/branch-protect.test.sh
 

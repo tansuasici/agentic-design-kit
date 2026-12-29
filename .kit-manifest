@@ -52,6 +52,8 @@ assets/logo.png
 bin/claude-design-kit.js
 hooks/hooks.json
 install.sh
+lib/linear.template.md
+lib/manifest.sh
 lib/skills-only.sh
 lib/skills-only.tsv
 package.json
