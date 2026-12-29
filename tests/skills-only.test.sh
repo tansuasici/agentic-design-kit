@@ -14,6 +14,7 @@ cd "$(dirname "$0")/.." || exit 1
 
 KIT="$PWD"
 MAN=".agents/kits/design-kit/manifest"
+VER=".agents/kits/design-kit/VERSION"
 pass=0; fail=0
 work=$(mktemp -d)
 trap 'rm -rf "${work:?}"' EXIT
@@ -117,7 +118,7 @@ beside "Marketing Kit" "${MARKETING_KIT:-}" .claude/hooks/claim-scan.sh MARKETIN
 
 echo "Upgrade and edited files"
 old="$work/oldkit"; mkdir -p "$old"
-cp -R .claude agent_docs lib install.sh uninstall.sh DESIGN_MAP.md "$old/"
+cp -R .claude agent_docs lib install.sh uninstall.sh DESIGN_MAP.md VERSION "$old/"
 echo 'old line' >> "$old/agent_docs/motion.md"
 echo 'old line' >> "$old/agent_docs/tokens.md"
 echo 'dropped' > "$old/.claude/skills/logo/dropped.txt"
@@ -140,6 +141,68 @@ remove "$d" >/dev/null
 check "uninstall keeps edited and project files" eq "$(cd "$d" && find . -type f | sort)" "./.agents/kits/design-kit/agent_docs/tokens.md
 ./.agents/kits/design-kit/project/slop-patterns.txt
 ./DESIGN_MAP.md"
+
+echo "Version file"
+now=$(sed 's/ .*//' VERSION)
+# is_version DIR NUMBER → the file is that number and a newline, nothing else
+is_version() { printf '%s\n' "$2" | cmp - "$1/$VER"; }
+new="$work/newkit"; mkdir -p "$new"
+cp -R .claude agent_docs lib install.sh uninstall.sh DESIGN_MAP.md "$new/"
+echo '99.1.0 # x-release-please-version' > "$new/VERSION"
+echo 'new line' >> "$new/agent_docs/motion.md"
+newer() { bash "$new/install.sh" "$1" --skills-only "${@:2}" 2>&1; }
+docs=".agents/kits/design-kit/agent_docs"
+
+d=$(fresh); install "$d" >/dev/null
+check "a fresh install writes only the number" is_version "$d" "$now"
+check "and records it in the manifest" grep -q "  $VER\$" "$d/$MAN"
+before=$(snap "$d"); out=$(newer "$d")
+check "a plain reinstall from a newer version keeps the old number and skills" eq "$(snap "$d")" "$before"
+check "and says to upgrade" has "$out" "Rerun with --upgrade"
+newer "$d" --upgrade --dry-run >/dev/null
+check "--upgrade --dry-run keeps the old number" is_version "$d" "$now"
+newer "$d" --upgrade >/dev/null
+check "--upgrade writes the new number" is_version "$d" 99.1.0
+check "with the new files" grep -q 'new line' "$d/$docs/motion.md"
+check "and a matching manifest" sums_ok "$d"
+bash "$new/uninstall.sh" "$d" --skills-only --force >/dev/null
+check "uninstall removes it" eq "$(find "$d" -mindepth 1)" ""
+
+# 0.2.7 was the last release that didn't write the file.
+if git rev-parse -q --verify v0.2.7 >/dev/null; then
+  mkdir -p "$work/v0.2.7"; git archive v0.2.7 | tar -xf - -C "$work/v0.2.7"
+  d=$(fresh); bash "$work/v0.2.7/install.sh" "$d" --skills-only >/dev/null
+  check "an install from 0.2.7 has no number" absent "$d/$VER"
+  before=$(snap "$d"); out=$(newer "$d")
+  check "a plain reinstall doesn't put a new number on it" eq "$(snap "$d")" "$before"
+  check "and says to upgrade" has "$out" "Rerun with --upgrade"
+  newer "$d" --upgrade >/dev/null
+  check "--upgrade adds the number" is_version "$d" 99.1.0
+  check "and records it" sums_ok "$d"
+  bash "$new/uninstall.sh" "$d" --skills-only --force >/dev/null
+  check "and uninstall removes it" eq "$(find "$d" -mindepth 1)" ""
+else
+  echo "  skip upgrade from 0.2.7: tag v0.2.7 isn't in this clone"
+fi
+
+# A run that stops halfway must not leave a number the skills don't match.
+d=$(fresh); install "$d" >/dev/null
+chmod a-w "$d/$docs"; newer "$d" --upgrade >/dev/null; chmod u+w "$d/$docs"
+check "an interrupted --upgrade keeps the old number" is_version "$d" "$now"
+newer "$d" --upgrade >/dev/null
+check "and the next one finishes it" is_version "$d" 99.1.0
+
+if command -v npm >/dev/null 2>&1; then
+  mkdir -p "$work/pack"; npm pack --silent --pack-destination "$work/pack" >/dev/null 2>&1
+  tar -xzf "$work"/pack/*.tgz -C "$work/pack"
+  packed="$work/pack/package/bin/agentic-design-kit.js"
+  d=$(fresh); (cd "$d" && node "$packed" init --skills-only) >/dev/null
+  check "the packed npm package installs the number" is_version "$d" "$now"
+  e=$(fresh); install "$e" >/dev/null
+  check "and the same files as a clone" eq "$(snap "$d")" "$(snap "$e")"
+  (cd "$d" && node "$packed" uninstall --skills-only --force) >/dev/null
+  check "and uninstalls them" eq "$(find "$d" -mindepth 1)" ""
+fi
 
 echo "Name clash, links and flags"
 d=$(fresh); mkdir -p "$d/.agents/skills/logo"; echo mine > "$d/.agents/skills/logo/SKILL.md"
