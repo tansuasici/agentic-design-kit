@@ -115,7 +115,7 @@ before=$(snap "$d"); install "$d" --force >/dev/null; check "--force with nothin
 check "the overlay is never replaced" grep -q 'my map' "$d/DESIGN_MAP.md"
 remove "$d" >/dev/null; check "uninstall keeps the backups" test -f "$d/$B/CLAUDE.md"
 
-echo "Installs from before the manifest"
+echo "Installs from before the manifest, when this was Claude Design Kit"
 if ! git rev-parse -q --verify v0.2.1 >/dev/null; then
   echo "  skipped: this checkout has no release tags"
 else

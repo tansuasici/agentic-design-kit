@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-Claude Design Kit is MIT-licensed (see [LICENSE](LICENSE)), **except** for the
+Agentic Design Kit is MIT-licensed (see [LICENSE](LICENSE)), **except** for the
 files listed under "unslop" below, which are adaptations of a CC BY 4.0 work and
 stay under CC BY 4.0.
 

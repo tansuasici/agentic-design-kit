@@ -26,7 +26,7 @@ and `.release-please-manifest.json` and opens the same PR the workflow would.
 ```bash
 npx release-please release-pr \
   --token "$(gh auth token)" \
-  --repo-url tansuasici/claude-design-kit \
+  --repo-url tansuasici/agentic-design-kit \
   --config-file release-please-config.json \
   --manifest-file .release-please-manifest.json
 ```
@@ -71,12 +71,12 @@ npm publish --access public
 ```
 
 `publishConfig.access` is already `public`. Check the result with
-`npm view @tansuasici/claude-design-kit version --prefer-online`; without
+`npm view @tansuasici/agentic-design-kit version --prefer-online`; without
 `--prefer-online` the registry can show the old version for a while.
 
 ## 5. Refresh the website
 
-The site (private repo `claude-design-kit-web`) shows the kit's version,
+The site (private repo `agentic-design-kit-web`) shows the kit's version,
 CHANGELOG and skill docs. While the account is billing-locked, deploy it from
 a local web checkout:
 
@@ -86,5 +86,5 @@ pnpm run deploy
 
 The lock also stops self-hosted runners, so the web's Deploy workflow (on the
 server's runner) only works once it lifts. After that,
-`gh workflow run deploy.yml --repo tansuasici/claude-design-kit-web` refreshes
+`gh workflow run deploy.yml --repo tansuasici/agentic-design-kit-web` refreshes
 the site.

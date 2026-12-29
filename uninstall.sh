@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# uninstall.sh — remove Claude Design Kit from a product repo
+# uninstall.sh — remove Agentic Design Kit from a product repo
 #
 #   bash uninstall.sh [TARGET_DIR] [flags]
 #
@@ -110,7 +110,7 @@ fi
 if [ -f "$TARGET/$MANIFEST" ]; then to_remove+=( "$MANIFEST" ); fi
 
 echo ""
-echo "Claude Design Kit uninstall → $TARGET"
+echo "Agentic Design Kit uninstall → $TARGET"
 [ "$DRYRUN" = "1" ] && echo "  (dry run)"
 echo ""
 n=${#to_remove[@]}

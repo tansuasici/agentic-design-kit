@@ -7,12 +7,12 @@
 ## Now
 - [ ] Review the first pass of skills, agents and hooks against real projects
 - [ ] Test the hooks in a live Claude Code session (PostToolUse additionalContext reaches the model)
-- [ ] First commit and push to `tansuasici/claude-design-kit`
+- [ ] First commit and push to `tansuasici/agentic-design-kit`
 
 ## Next
 - [ ] Hook test suite: fixture files plus expected JSON for slop-scan, motion-gate, prompt-router, session-start
 - [ ] `bench/` scenarios: a sloppy landing page, a broken table, an over-animated menu; score before/after each skill
-- [ ] CLI (`bin/cdk`) for `npx @tansuasici/claude-design-kit init`, then npm publish
+- [ ] CLI (`bin/cdk`) for `npx @tansuasici/agentic-design-kit init`, then npm publish
 - [ ] release-please config and a validate workflow (bash -n, frontmatter check, manifest check)
 - [ ] `scripts/convert.sh` to regenerate AGENTS.md from CLAUDE.md
 - [ ] Contrast checker script, so the kit can *measure* instead of estimate (keep it out of hooks)

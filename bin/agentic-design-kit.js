@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 //
-// claude-design-kit — npx entry point (cdk)
+// agentic-design-kit — npx entry point (cdk)
 //
 // Thin Node shim over install.sh, so the kit installs the same way whether
 // invoked via npx or a git clone.
 //
-//   npx @tansuasici/claude-design-kit init [--upgrade|--gitignore|--dry-run|--force]
-//   npx @tansuasici/claude-design-kit init --skills-only [--upgrade|--dry-run]
-//   npx @tansuasici/claude-design-kit skills
-//   npx @tansuasici/claude-design-kit --version
+//   npx @tansuasici/agentic-design-kit init [--upgrade|--gitignore|--dry-run|--force]
+//   npx @tansuasici/agentic-design-kit init --skills-only [--upgrade|--dry-run]
+//   npx @tansuasici/agentic-design-kit skills
+//   npx @tansuasici/agentic-design-kit --version
 //
 'use strict';
 
@@ -84,7 +84,7 @@ switch (cmd) {
   case '--help':
   case '-h':
   default:
-    console.log(`claude-design-kit ${version()}
+    console.log(`agentic-design-kit ${version()}
 
 Usage:
   cdk init [--upgrade|--gitignore|--dry-run|--force]   Install the kit into the current dir
@@ -94,6 +94,6 @@ Usage:
   cdk skills                                            List available /skills
   cdk --version                                         Print version
 
-Docs: https://claudedesignkit.tansuasici.com`);
+Docs: https://agenticdesignkit.tansuasici.com`);
     process.exit(cmd && !['--help', '-h'].includes(cmd) ? 2 : 0);
 }

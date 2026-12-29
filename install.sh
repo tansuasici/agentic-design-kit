@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# install.sh — Claude Design Kit installer
+# install.sh — Agentic Design Kit installer
 #
 # Copies the kit into a product repo. Run from inside a kit checkout:
 #
@@ -42,7 +42,7 @@ TARGET="$(cd "$TARGET" 2>/dev/null && pwd || echo "$TARGET")"
 if [ "$SRC" = "$TARGET" ]; then
   echo "install: refusing to install the kit into itself ($SRC)." >&2
   echo "Run this from your product repo, pointing at a kit checkout:" >&2
-  echo "  bash /path/to/claude-design-kit/install.sh \"\$PWD\"" >&2
+  echo "  bash /path/to/agentic-design-kit/install.sh \"\$PWD\"" >&2
   exit 2
 fi
 
@@ -136,7 +136,7 @@ do_cp() {  # do_cp SRC_REL [overlay]  (file or dir); overlay files are never rep
 }
 
 say ""
-say "Claude Design Kit → $TARGET"
+say "Agentic Design Kit → $TARGET"
 say "  source: $SRC"
 [ "$DRYRUN" = "1" ] && say "  (dry run — no changes)"
 say ""
@@ -224,7 +224,7 @@ if [ "$DRYRUN" = "0" ]; then
     done < "$TARGET/$MANIFEST"
   fi
   mkdir -p "$TARGET/.claude"
-  { echo "# Files Claude Design Kit installed, with their checksums. uninstall.sh reads this; keep it."
+  { echo "# Files Agentic Design Kit installed, with their checksums. uninstall.sh reads this; keep it."
     LC_ALL=C sort -k2 "$work/manifest"; } > "$TARGET/$MANIFEST"
 fi
 

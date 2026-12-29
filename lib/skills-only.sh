@@ -60,7 +60,7 @@ prune() {  # drop the folders this mode created, once they are empty
 # ---------------------------------------------------------------- uninstall
 if [ "$MODE" = "uninstall" ]; then
   KEEP_PROJECT="$1"; DRYRUN="$2"; FORCE="$3"
-  say ""; say "Claude Design Kit uninstall (skills only) → $TARGET"
+  say ""; say "Agentic Design Kit uninstall (skills only) → $TARGET"
   [ "$DRYRUN" = "0" ] || say "  (dry run)"
   say ""
   [ -f "$TARGET/$MANIFEST" ] || { say "  nothing to remove (no $MANIFEST)"; exit 0; }
@@ -133,7 +133,7 @@ done < <(find "$SRC/.claude/skills" -type f ! -name .DS_Store | sort)
 for f in "$SRC"/agent_docs/*.md; do render "agent_docs/${f##*/}" "$KIT_DIR/agent_docs/${f##*/}"; done
 render DESIGN_MAP.md DESIGN_MAP.md
 
-say ""; say "Claude Design Kit (skills only) → $TARGET"
+say ""; say "Agentic Design Kit (skills only) → $TARGET"
 [ "$DRYRUN" = "0" ] || say "  (dry run — no changes)"
 say ""
 
@@ -207,7 +207,7 @@ if [ -f "$TARGET/$MANIFEST" ]; then
   done < "$TARGET/$MANIFEST"
 fi
 
-{ echo "# Claude Design Kit, --skills-only. Written by install.sh; uninstall and --upgrade read it."
+{ echo "# Agentic Design Kit, --skills-only. Written by install.sh; uninstall and --upgrade read it."
   sort -k2 "$work/manifest"; } > "$work/manifest.new"
 if ! cmp -s "$work/manifest.new" "$TARGET/$MANIFEST" 2>/dev/null; then
   mkdir -p "$stage/$KIT_DIR"; cp "$work/manifest.new" "$stage/$MANIFEST"
