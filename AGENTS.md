@@ -1,6 +1,6 @@
 <!--
   Generated from CLAUDE.md — DO NOT EDIT BY HAND.
-  CLAUDE.md is the single source of truth for Claude Design Kit.
+  CLAUDE.md is the single source of truth for Agentic Design Kit.
   Regenerate by copying CLAUDE.md below this header (a convert script is planned).
 -->
 
